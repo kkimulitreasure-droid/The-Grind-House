@@ -1,0 +1,2388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>THE GRIND HOUSE — Gnuts Paste | 0707908007 | 0784759092</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <!-- Leaflet CSS & JS for Interactive Mapping -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <!-- Google Fonts: Outfit & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Plus Jakarta Sans', 'sans-serif'],
+            display: ['Outfit', 'sans-serif']
+          },
+          colors: {
+            roast: {
+              950: '#210F06',
+              900: '#3D1E0D',
+              800: '#542B14',
+              700: '#6E3A1D'
+            },
+            peanut: {
+              50: '#FDF8F2',
+              100: '#FAEDD9',
+              200: '#F3D5A5',
+              400: '#F59E0B',
+              500: '#D97706',
+              600: '#B45309'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #FDF8F2;
+      color: #3D1E0D;
+    }
+    .leaflet-container {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      z-index: 10;
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(217, 119, 6, 0.7); }
+      70% { transform: scale(1); box-shadow: 0 0 0 12px rgba(217, 119, 6, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(217, 119, 6, 0); }
+    }
+    .ring-pulse {
+      animation: pulseRing 1.6s infinite;
+    }
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #FAEDD9; }
+    ::-webkit-scrollbar-thumb { background: #D97706; border-radius: 9999px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-peanut-500 selection:text-white">
+
+  <!-- ================= TOP STICKY NAVIGATION ================= -->
+  <header class="sticky top-0 z-40 bg-roast-900/95 backdrop-blur-md text-peanut-50 border-b border-roast-700 shadow-lg">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-2">
+      
+      <!-- Brand Logo & Custom Jar-Label Emblem -->
+      <a href="#" onclick="switchRoleView('customer'); return false;" class="flex items-center gap-2.5 sm:gap-3 shrink-0 group">
+        <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-peanut-50 p-1 shadow-md flex items-center justify-center group-hover:scale-105 transition-transform border border-peanut-400">
+          <!-- Custom SVG Emblem matching THE GRIND HOUSE Gnuts Paste jar label -->
+          <svg viewBox="0 0 64 64" class="w-full h-full">
+            <circle cx="32" cy="32" r="30" fill="#1C3546" stroke="#D97706" stroke-width="3"/>
+            <path d="M18 32 A14 14 0 1 1 44 38" fill="none" stroke="#16A34A" stroke-width="4" stroke-linecap="round"/>
+            <path d="M27 13 C22 13, 21 19, 25 23 C21 27, 22 33, 28 33 C33 33, 34 27, 30 23 C34 19, 33 13, 27 13 Z" fill="#F59E0B" stroke="#3D1E0D" stroke-width="1.5"/>
+            <path d="M28 31 Q32 39 32 45" stroke="#FBBF24" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+            <path d="M18 45 Q32 56 46 45 Z" fill="#D97706" stroke="#FDF8F2" stroke-width="1.5"/>
+            <ellipse cx="32" cy="45" rx="14" ry="4" fill="#FDE68A"/>
+          </svg>
+        </div>
+        <div>
+          <span class="font-display font-black text-sm sm:text-xl tracking-tight text-white block leading-none">
+            THE GRIND <span class="text-peanut-400">HOUSE</span>
+          </span>
+          <span class="text-[9px] sm:text-[11px] font-extrabold tracking-widest uppercase text-peanut-200 block mt-0.5">
+            Gnuts Paste • 0707908007 | 0784759092
+          </span>
+        </div>
+      </a>
+
+      <!-- 3-Role Workspace Switcher (Customer Store, Call Desk, Delivery Map, Business Holder, Rider Portal) -->
+      <nav class="hidden lg:flex items-center bg-roast-950 p-1 rounded-2xl border border-roast-700 text-xs font-extrabold gap-1">
+        <button id="navCustomerBtn" onclick="switchRoleView('customer')" class="px-3.5 py-2 rounded-xl bg-peanut-500 text-roast-950 shadow transition-all flex items-center gap-1.5">
+          <i class="fa-solid fa-jar"></i> Store &amp; Order
+        </button>
+        <button id="navMapJumpBtn" onclick="switchRoleView('customer', 'deliveryMapSection')" class="px-3 py-2 rounded-xl text-peanut-200 hover:text-white transition-all flex items-center gap-1.5">
+          <i class="fa-solid fa-location-dot text-rose-400"></i> Delivery Map
+        </button>
+        <button id="navCallJumpBtn" onclick="openCustomerCallModal()" class="px-3 py-2 rounded-xl text-peanut-200 hover:text-white transition-all flex items-center gap-1.5">
+          <i class="fa-solid fa-headset text-emerald-400"></i> Call Desk
+        </button>
+        <button id="navBusinessBtn" onclick="switchRoleView('business')" class="px-3.5 py-2 rounded-xl text-peanut-200 hover:text-white transition-all flex items-center gap-1.5">
+          <i class="fa-solid fa-briefcase"></i> Business Holder
+          <span id="pendingOrdersBadge" class="bg-rose-600 text-white text-[10px] px-1.5 py-0.5 rounded-full">0</span>
+        </button>
+        <button id="navRiderBtn" onclick="switchRoleView('rider')" class="px-3.5 py-2 rounded-xl text-peanut-200 hover:text-white transition-all flex items-center gap-1.5">
+          <i class="fa-solid fa-motorcycle text-sky-400"></i> Rider Portal
+          <span id="riderActiveBadge" class="bg-sky-600 text-white text-[10px] px-1.5 py-0.5 rounded-full">0</span>
+        </button>
+      </nav>
+
+      <!-- Official Phone Lines, Call Trigger, Cart & Account -->
+      <div class="flex items-center gap-2">
+        <!-- Official Phone Numbers from Label -->
+        <div class="hidden xl:flex flex-col text-[11px] font-extrabold text-peanut-200 border-r border-roast-700 pr-2.5">
+          <a href="tel:0707908007" class="hover:text-peanut-400 transition-colors"><i class="fa-solid fa-phone text-peanut-400 mr-1"></i>0707908007</a>
+          <a href="tel:0784759092" class="hover:text-peanut-400 transition-colors"><i class="fa-solid fa-phone text-peanut-400 mr-1"></i>0784759092</a>
+        </div>
+
+        <!-- Call Us Button -->
+        <button onclick="openCustomerCallModal()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold flex items-center gap-1.5 shadow transition-all">
+          <i class="fa-solid fa-phone-volume"></i>
+          <span class="hidden sm:inline">Call Desk</span>
+        </button>
+
+        <!-- Cart Button -->
+        <button onclick="toggleCartDrawer(true)" class="relative px-3 py-2 rounded-xl bg-roast-800 hover:bg-roast-700 border border-roast-700 text-peanut-50 text-xs font-extrabold flex items-center gap-1.5 transition-all">
+          <i class="fa-solid fa-basket-shopping text-peanut-400"></i>
+          <span class="hidden sm:inline">Cart</span>
+          <span id="cartCountBadge" class="bg-peanut-500 text-roast-950 text-[10px] font-black px-1.5 py-0.5 rounded-full">0</span>
+        </button>
+
+        <!-- Account Slot -->
+        <div id="accountHeaderSlot"></div>
+      </div>
+    </div>
+
+    <!-- Mobile / Tablet 3-Role Switcher Bar -->
+    <div class="lg:hidden grid grid-cols-3 border-t border-roast-800 bg-roast-950 text-[11px] font-extrabold">
+      <button id="mobCustomerBtn" onclick="switchRoleView('customer')" class="py-2.5 text-center bg-peanut-500 text-roast-950">
+        <i class="fa-solid fa-jar mr-1"></i> Customer Store
+      </button>
+      <button id="mobBusinessBtn" onclick="switchRoleView('business')" class="py-2.5 text-center text-peanut-200 border-x border-roast-800">
+        <i class="fa-solid fa-briefcase mr-1"></i> Business Holder
+      </button>
+      <button id="mobRiderBtn" onclick="switchRoleView('rider')" class="py-2.5 text-center text-peanut-200">
+        <i class="fa-solid fa-motorcycle mr-1"></i> Delivery Rider
+      </button>
+    </div>
+  </header>
+
+  <!-- ================= LIVE INCOMING CALL ALERT BANNER (FOR BUSINESS HOLDER) ================= -->
+  <div id="incomingCallBanner" class="hidden sticky top-16 sm:top-20 z-30 bg-emerald-700 text-white border-b-2 border-emerald-400 shadow-2xl">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full bg-white text-emerald-700 flex items-center justify-center text-lg ring-pulse shrink-0">
+          <i class="fa-solid fa-phone-volume"></i>
+        </div>
+        <div>
+          <p class="text-xs font-extrabold uppercase tracking-wider text-emerald-200">Incoming Customer Call</p>
+          <p id="incomingCallDetails" class="text-sm font-bold">Customer calling line 0707908007...</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="answerIncomingCall()" class="px-4 py-2 rounded-xl bg-white hover:bg-emerald-50 text-emerald-900 font-extrabold text-xs shadow flex items-center gap-1.5">
+          <i class="fa-solid fa-phone"></i> Answer Call
+        </button>
+        <button onclick="declineIncomingCall()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs shadow flex items-center gap-1.5">
+          <i class="fa-solid fa-phone-slash"></i> Decline
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MAIN CONTENT AREA ================= -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 1: CUSTOMER STOREFRONT, GOOGLE DELIVERY MAP & ORDER TRACKING     -->
+    <!-- ===================================================================== -->
+    <div id="customerWorkspace" class="space-y-10">
+
+      <!-- Hero Section -->
+      <section class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-roast-900 via-roast-800 to-roast-950 text-peanut-50 p-6 sm:p-10 shadow-2xl border border-roast-700">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div class="lg:col-span-7 space-y-4">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-peanut-500/20 border border-peanut-400/40 text-peanut-300 text-xs font-extrabold">
+              <i class="fa-solid fa-fire-flame-curved text-peanut-400"></i>
+              <span>Freshly Roasted &amp; Stone-Ground in Matugga</span>
+            </div>
+            <h1 class="font-display font-black text-3xl sm:text-5xl leading-tight text-white">
+              Pure Roasted <span class="text-peanut-400">Gnuts Paste</span> Delivered Fast to Your Doorstep.
+            </h1>
+            <p class="text-sm sm:text-base text-peanut-100/90 max-w-2xl leading-relaxed">
+              Order creamy Smooth, Crunchy, or Wholesale Catering jars online, drop your pin on our Google Maps delivery tracker, or call us directly on <a href="tel:0707908007" class="underline font-extrabold text-peanut-400">0707908007</a> or <a href="tel:0784759092" class="underline font-extrabold text-peanut-400">0784759092</a>.
+            </p>
+            <div class="flex flex-wrap items-center gap-3 pt-2">
+              <a href="#catalogSection" class="px-5 py-3 rounded-2xl bg-peanut-500 hover:bg-peanut-400 text-roast-950 font-extrabold text-xs sm:text-sm shadow-lg transition-all flex items-center gap-2">
+                <i class="fa-solid fa-basket-shopping"></i> Order Gnuts Paste
+              </a>
+              <a href="#deliveryMapSection" class="px-5 py-3 rounded-2xl bg-roast-800 hover:bg-roast-700 border border-peanut-400/30 text-white font-extrabold text-xs sm:text-sm transition-all flex items-center gap-2">
+                <i class="fa-solid fa-location-dot text-rose-400"></i> Pin Delivery Map
+              </a>
+              <button onclick="openCustomerCallModal()" class="px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs sm:text-sm shadow-lg transition-all flex items-center gap-2">
+                <i class="fa-solid fa-phone-volume"></i> Call 0707908007
+              </button>
+            </div>
+          </div>
+
+          <!-- Official Contact & Google Maps Anchor Card -->
+          <div class="lg:col-span-5 bg-roast-950/90 border border-roast-700 rounded-2xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-peanut-400">Official Contacts &amp; Dispatch</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-bold">Riders Active</span>
+            </div>
+            <div class="space-y-2 text-xs text-peanut-100">
+              <p class="flex items-center gap-2"><i class="fa-solid fa-phone text-peanut-400 w-4"></i> <span><b>Primary Line:</b> <a href="tel:0707908007" class="underline font-extrabold text-white">0707908007</a></span></p>
+              <p class="flex items-center gap-2"><i class="fa-solid fa-phone text-peanut-400 w-4"></i> <span><b>Dispatch &amp; Bulk Line:</b> <a href="tel:0784759092" class="underline font-extrabold text-white">0784759092</a></span></p>
+              <p class="flex items-center gap-2"><i class="fa-solid fa-store text-amber-400 w-4"></i> <span><b>HQ Roastery:</b> Matugga, Bombo Road</span></p>
+              <p class="flex items-center gap-2"><i class="fa-solid fa-map-pin text-rose-400 w-4"></i> <span><b>Google Maps Hub:</b> -0.6851055, 33.0664348 (8z)</span></p>
+            </div>
+            <div class="pt-2 grid grid-cols-2 gap-2">
+              <a href="https://www.google.com/maps/@-0.6851055,33.0664348,8z?entry=ttu&g_ep=EgoyMDI2MTEyMy4wIKXMDSoASAFQAw%3D%3D" target="_blank" rel="noopener noreferrer" class="text-center py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs transition-all">
+                <i class="fa-brands fa-google mr-1"></i> Open Google Maps
+              </a>
+              <button onclick="openAuthModal('signup')" class="py-2.5 px-3 rounded-xl bg-peanut-500 hover:bg-peanut-400 text-roast-950 font-extrabold text-xs transition-all">
+                <i class="fa-solid fa-user-plus mr-1"></i> Join / Sign Up
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Product Catalog Section -->
+      <section id="catalogSection" class="space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="font-display font-black text-2xl sm:text-3xl text-roast-900">Fresh Gnuts Paste Jars</h2>
+            <p class="text-xs sm:text-sm text-stone-600">100% pure roasted Ugandan groundnuts — call <b>0707908007</b> or <b>0784759092</b> for custom bulk orders.</p>
+          </div>
+          <!-- Category Filter Pills -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="filterProducts('All')" id="cat-All" class="px-3.5 py-1.5 rounded-full bg-roast-900 text-peanut-50 text-xs font-extrabold">All Jars</button>
+            <button onclick="filterProducts('Smooth')" id="cat-Smooth" class="px-3.5 py-1.5 rounded-full bg-peanut-100 hover:bg-peanut-200 text-roast-900 text-xs font-bold">Smooth</button>
+            <button onclick="filterProducts('Crunchy')" id="cat-Crunchy" class="px-3.5 py-1.5 rounded-full bg-peanut-100 hover:bg-peanut-200 text-roast-900 text-xs font-bold">Crunchy</button>
+            <button onclick="filterProducts('Bulk')" id="cat-Bulk" class="px-3.5 py-1.5 rounded-full bg-peanut-100 hover:bg-peanut-200 text-roast-900 text-xs font-bold">Bulk Tubs</button>
+          </div>
+        </div>
+
+        <div id="productGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+      </section>
+
+      <!-- Interactive Google Maps Delivery & Checkout Section -->
+      <section id="deliveryMapSection" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        
+        <!-- Left (7 cols): Google Maps Delivery Pin Selector -->
+        <div class="lg:col-span-7 bg-white border-2 border-peanut-200 rounded-3xl p-5 sm:p-6 shadow-xl space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 class="font-display font-black text-xl text-roast-900 flex items-center gap-2">
+                <i class="fa-solid fa-location-dot text-rose-600"></i>
+                <span>Google Maps Delivery Location</span>
+              </h3>
+              <p class="text-xs text-stone-600">
+                Linked to <a href="https://www.google.com/maps/@-0.6851055,33.0664348,8z?entry=ttu&g_ep=EgoyMDI2MTEyMy4wIKXMDSoASAFQAw%3D%3D" target="_blank" rel="noopener noreferrer" class="text-peanut-600 font-bold underline">Google Maps (@-0.6851055,33.0664348,8z)</a>. Tap map, drag pin, or paste link.
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+              <a href="https://www.google.com/maps/@-0.6851055,33.0664348,8z?entry=ttu&g_ep=EgoyMDI2MTEyMy4wIKXMDSoASAFQAw%3D%3D" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold flex items-center gap-1.5 shadow transition-all">
+                <i class="fa-brands fa-google"></i> Open Google Maps
+              </a>
+              <button type="button" onclick="useCustomerGPS()" class="px-3 py-2 rounded-xl bg-roast-800 hover:bg-roast-700 text-peanut-50 text-xs font-bold flex items-center gap-1.5 transition-all">
+                <i class="fa-solid fa-crosshairs text-peanut-400"></i> My GPS
+              </button>
+            </div>
+          </div>
+
+          <!-- Paste Any Google Maps Link or Coordinates -->
+          <div class="flex flex-col sm:flex-row gap-2 bg-peanut-50 border border-peanut-200 rounded-2xl p-2.5">
+            <div class="relative flex-1">
+              <i class="fa-solid fa-link absolute left-3 top-1/2 -translate-y-1/2 text-peanut-600 text-xs"></i>
+              <input type="text" id="googleMapsLinkInput" placeholder="Paste Google Maps link (e.g. https://www.google.com/maps/@-0.6851055,33.0664348,8z) or lat, lng..." class="w-full bg-white border border-peanut-200 rounded-xl pl-8 pr-3 py-2 text-xs font-medium text-roast-900 focus:outline-none focus:border-peanut-500" />
+            </div>
+            <button type="button" onclick="applyPastedGoogleMapsLink()" class="px-4 py-2 rounded-xl bg-peanut-500 hover:bg-peanut-400 text-roast-950 font-extrabold text-xs shrink-0 transition-all">
+              Pin From Link
+            </button>
+          </div>
+
+          <!-- Quick Area Presets & Layer Switcher -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-[11px] font-bold text-stone-500">Zones:</span>
+              <button type="button" onclick="setDeliveryPreset('Google Maps Center (-0.6851, 33.0664)', -0.6851055, 33.0664348, 8)" class="px-2.5 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-[11px] font-extrabold">Google Maps (8z)</button>
+              <button type="button" onclick="setDeliveryPreset('Matugga HQ (Free Pickup)', 0.4536, 32.5364, 14)" class="px-2.5 py-1 rounded-lg bg-peanut-100 hover:bg-peanut-200 text-roast-900 text-[11px] font-bold">Matugga HQ</button>
+              <button type="button" onclick="setDeliveryPreset('Kawempe / Bombo Rd', 0.3792, 32.5574, 13)" class="px-2.5 py-1 rounded-lg bg-peanut-100 hover:bg-peanut-200 text-roast-900 text-[11px] font-bold">Kawempe</button>
+              <button type="button" onclick="setDeliveryPreset('Kampala Central', 0.3163, 32.5822, 13)" class="px-2.5 py-1 rounded-lg bg-peanut-100 hover:bg-peanut-200 text-roast-900 text-[11px] font-bold">Kampala</button>
+              <button type="button" onclick="setDeliveryPreset('Wakiso Town', 0.3986, 32.4783, 13)" class="px-2.5 py-1 rounded-lg bg-peanut-100 hover:bg-peanut-200 text-roast-900 text-[11px] font-bold">Wakiso</button>
+              <button type="button" onclick="setDeliveryPreset('Entebbe', 0.0512, 32.4637, 12)" class="px-2.5 py-1 rounded-lg bg-peanut-100 hover:bg-peanut-200 text-roast-900 text-[11px] font-bold">Entebbe</button>
+              <button type="button" onclick="setDeliveryPreset('Jinja', 0.4479, 33.2026, 12)" class="px-2.5 py-1 rounded-lg bg-peanut-100 hover:bg-peanut-200 text-roast-900 text-[11px] font-bold">Jinja</button>
+            </div>
+
+            <div class="flex items-center bg-peanut-100 p-0.5 rounded-xl text-[11px] font-extrabold">
+              <button type="button" id="custModeStreetBtn" onclick="switchCustomerMapLayer('street')" class="px-2.5 py-1 rounded-lg bg-roast-900 text-peanut-50">Street Map</button>
+              <button type="button" id="custModeSatBtn" onclick="switchCustomerMapLayer('hybrid')" class="px-2.5 py-1 rounded-lg text-roast-900">Satellite</button>
+              <button type="button" id="custModeEmbedBtn" onclick="switchCustomerMapLayer('embed')" class="px-2.5 py-1 rounded-lg text-roast-900">Google Embed</button>
+            </div>
+          </div>
+
+          <!-- Leaflet Interactive Map Container -->
+          <div id="customerMap" class="w-full h-80 rounded-2xl border-2 border-peanut-200 overflow-hidden shadow-inner bg-peanut-100"></div>
+
+          <!-- Live Google Maps Iframe Embed Container -->
+          <div id="customerGoogleEmbedBox" class="hidden w-full h-80 rounded-2xl border-2 border-peanut-200 overflow-hidden shadow-inner bg-peanut-100">
+            <iframe
+              id="customerGoogleEmbedIframe"
+              src="https://maps.google.com/maps?q=-0.6851055,33.0664348&z=8&output=embed"
+              class="w-full h-full border-0"
+              loading="lazy"
+              referrerpolicy="no-referrer-when-downgrade"
+              title="The Grind House Google Maps">
+            </iframe>
+          </div>
+
+          <!-- Active Pin Coordinates & External Google Maps Links -->
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-roast-900 text-peanut-50 rounded-2xl px-4 py-2.5 text-xs">
+            <span id="custCoordsText" class="font-mono text-[11px] text-peanut-200">Pin: -0.6851055, 33.0664348</span>
+            <div class="flex flex-wrap items-center gap-3 font-extrabold">
+              <a id="custExternalPinLink" href="https://www.google.com/maps/@-0.6851055,33.0664348,8z?entry=ttu&g_ep=EgoyMDI2MTEyMy4wIKXMDSoASAFQAw%3D%3D" target="_blank" rel="noopener noreferrer" class="text-peanut-400 hover:text-peanut-300 underline flex items-center gap-1">
+                <i class="fa-solid fa-up-right-from-square"></i> View Pin on Google Maps
+              </a>
+              <a id="custExternalDirectionsLink" href="https://www.google.com/maps/dir/?api=1&origin=0.4536,32.5364&destination=-0.6851055,33.0664348&travelmode=driving" target="_blank" rel="noopener noreferrer" class="text-emerald-400 hover:text-emerald-300 underline flex items-center gap-1">
+                <i class="fa-solid fa-diamond-turn-right"></i> Google Directions
+              </a>
+            </div>
+          </div>
+
+          <!-- Distance, ETA & Delivery Fee Bar -->
+          <div class="grid grid-cols-3 gap-3 bg-peanut-50 border border-peanut-200 rounded-2xl p-3 text-center">
+            <div>
+              <span class="text-[10px] font-bold uppercase text-stone-500 block">Distance from HQ</span>
+              <span id="custDistanceVal" class="font-display font-black text-base text-roast-900">139.9 km</span>
+            </div>
+            <div class="border-x border-peanut-200">
+              <span class="text-[10px] font-bold uppercase text-stone-500 block">Est. Delivery Time</span>
+              <span id="custEtaVal" class="font-display font-black text-base text-roast-900">164 mins</span>
+            </div>
+            <div>
+              <span class="text-[10px] font-bold uppercase text-stone-500 block">Rider Delivery Fee</span>
+              <span id="custFeeVal" class="font-display font-black text-base text-peanut-600">UGX 15,000</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right (5 cols): Express Checkout & Live Customer Order Tracker -->
+        <div class="lg:col-span-5 space-y-6">
+          <div class="bg-white border-2 border-peanut-200 rounded-3xl p-5 sm:p-6 shadow-xl space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="font-display font-black text-xl text-roast-900">Express Delivery Checkout</h3>
+              <button type="button" onclick="toggleCartDrawer(true)" class="text-xs font-extrabold text-peanut-600 hover:underline">
+                Edit Cart (<span id="checkoutCartCount">0</span>)
+              </button>
+            </div>
+
+            <form onsubmit="submitCustomerOrder(event)" class="space-y-3">
+              <div>
+                <label class="block text-xs font-bold text-roast-800 mb-1">Full Name *</label>
+                <input type="text" id="orderCustName" required placeholder="e.g. Nakato Grace" class="w-full bg-peanut-50 border border-peanut-200 rounded-xl px-3.5 py-2 text-xs font-semibold text-roast-900 focus:outline-none focus:border-peanut-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-roast-800 mb-1">Phone Number (For Rider Call) *</label>
+                <input type="tel" id="orderCustPhone" required placeholder="e.g. 0707908007" class="w-full bg-peanut-50 border border-peanut-200 rounded-xl px-3.5 py-2 text-xs font-semibold text-roast-900 focus:outline-none focus:border-peanut-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-roast-800 mb-1">Pinned Drop-Off Address / Landmark *</label>
+                <input type="text" id="orderCustAddress" required value="Google Maps Delivery Zone (-0.6851055, 33.0664348)" class="w-full bg-peanut-50 border border-peanut-200 rounded-xl px-3.5 py-2 text-xs font-semibold text-roast-900 focus:outline-none focus:border-peanut-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-roast-800 mb-1">Delivery Notes (Gate color, stage, floor)</label>
+                <input type="text" id="orderCustNotes" placeholder="Optional instructions for our boda rider..." class="w-full bg-peanut-50 border border-peanut-200 rounded-xl px-3.5 py-2 text-xs font-semibold text-roast-900 focus:outline-none focus:border-peanut-500" />
+              </div>
+
+              <!-- Totals Breakdown -->
+              <div class="bg-roast-900 text-peanut-50 rounded-2xl p-4 space-y-1.5 text-xs">
+                <div class="flex justify-between">
+                  <span class="text-peanut-200">Basket Subtotal:</span>
+                  <span id="checkoutSubtotalText" class="font-bold">UGX 0</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-peanut-200">Rider Delivery Fee:</span>
+                  <span id="checkoutFeeText" class="font-bold">UGX 15,000</span>
+                </div>
+                <div class="flex justify-between pt-2 border-t border-roast-700 text-sm font-black text-peanut-400">
+                  <span>Total Payable (Cash / Mobile Money):</span>
+                  <span id="checkoutTotalText">UGX 15,000</span>
+                </div>
+              </div>
+
+              <button type="submit" class="w-full py-3 rounded-2xl bg-peanut-500 hover:bg-peanut-400 text-roast-950 font-black text-sm shadow-lg transition-all flex items-center justify-center gap-2">
+                <i class="fa-solid fa-motorcycle"></i> Confirm Order &amp; Request Rider
+              </button>
+            </form>
+          </div>
+
+          <!-- Customer's Live Orders & Assigned Rider Tracker -->
+          <div class="bg-white border-2 border-peanut-200 rounded-3xl p-5 shadow-xl space-y-3">
+            <h4 class="font-display font-black text-base text-roast-900 flex items-center gap-2">
+              <i class="fa-solid fa-clock-rotate-left text-peanut-600"></i>
+              <span>Recent Orders &amp; Assigned Rider</span>
+            </h4>
+            <div id="customerOrdersTracker" class="space-y-2.5 max-h-64 overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 2: BUSINESS HOLDER PORTAL (CALL DESK, ASSIGN RIDERS, DISPATCH)   -->
+    <!-- ===================================================================== -->
+    <div id="businessWorkspace" class="hidden space-y-8">
+      
+      <!-- Business Holder Top KPI Banner -->
+      <div class="bg-roast-900 text-peanut-50 rounded-3xl p-5 sm:p-7 border border-roast-700 shadow-xl flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <span class="px-2.5 py-0.5 rounded-full bg-peanut-500/20 text-peanut-300 text-[11px] font-extrabold uppercase tracking-wider">Business Holder Command Center</span>
+          <h1 class="font-display font-black text-2xl sm:text-3xl text-white mt-1">The Grind House Operations</h1>
+          <p class="text-xs text-peanut-200 mt-0.5">Take customer calls on <b>0707908007</b> / <b>0784759092</b>, assign orders to Delivery Riders, and track Google Maps routes.</p>
+        </div>
+        <div class="grid grid-cols-4 gap-2 sm:gap-3 text-center">
+          <div class="bg-roast-950 border border-roast-700 rounded-2xl px-3 py-2.5">
+            <span class="text-[10px] uppercase text-peanut-300 font-bold block">Active Orders</span>
+            <span id="bizStatOrders" class="font-display font-black text-lg sm:text-xl text-peanut-400">0</span>
+          </div>
+          <div class="bg-roast-950 border border-roast-700 rounded-2xl px-3 py-2.5">
+            <span class="text-[10px] uppercase text-peanut-300 font-bold block">Online Riders</span>
+            <span id="bizStatRiders" class="font-display font-black text-lg sm:text-xl text-sky-400">0</span>
+          </div>
+          <div class="bg-roast-950 border border-roast-700 rounded-2xl px-3 py-2.5">
+            <span class="text-[10px] uppercase text-peanut-300 font-bold block">Revenue</span>
+            <span id="bizStatRevenue" class="font-display font-black text-sm sm:text-base text-emerald-400">UGX 0</span>
+          </div>
+          <div class="bg-roast-950 border border-roast-700 rounded-2xl px-3 py-2.5">
+            <span class="text-[10px] uppercase text-peanut-300 font-bold block">Call Logs</span>
+            <span id="bizStatCalls" class="font-display font-black text-lg sm:text-xl text-amber-300">0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dispatch Map (7 cols) & Customer Call Center Desk (5 cols) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        
+        <!-- Live Google Maps Rider Dispatch (7 cols) -->
+        <div class="lg:col-span-7 bg-white border-2 border-peanut-200 rounded-3xl p-5 shadow-xl space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h2 class="font-display font-black text-xl text-roast-900 flex items-center gap-2">
+                <i class="fa-solid fa-route text-peanut-600"></i>
+                <span>Google Maps Rider Dispatch</span>
+              </h2>
+              <p id="dispatchSummaryText" class="text-xs text-stone-600">Linked to Google Maps (@-0.6851055,33.0664348,8z). Select an order to trace route.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+              <a href="https://www.google.com/maps/@-0.6851055,33.0664348,8z?entry=ttu&g_ep=EgoyMDI2MTEyMy4wIKXMDSoASAFQAw%3D%3D" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold flex items-center gap-1.5 transition-all">
+                <i class="fa-brands fa-google"></i> Google Maps
+              </a>
+              <button onclick="simulateRiderMovement('business')" class="px-3 py-2 rounded-xl bg-roast-800 hover:bg-roast-700 text-peanut-50 text-xs font-extrabold flex items-center gap-1.5 transition-all">
+                <i class="fa-solid fa-motorcycle text-peanut-400"></i> Track Live Rider
+              </button>
+            </div>
+          </div>
+
+          <!-- Business Dispatch Map Layer Switcher -->
+          <div class="flex items-center justify-between bg-peanut-50 border border-peanut-200 rounded-2xl px-3 py-2 text-xs">
+            <span class="font-bold text-roast-800">Dispatch View:</span>
+            <div class="flex items-center bg-peanut-100 p-0.5 rounded-xl text-[11px] font-extrabold">
+              <button type="button" id="bizModeStreetBtn" onclick="switchBusinessMapLayer('street')" class="px-2.5 py-1 rounded-lg bg-roast-900 text-peanut-50">Street Map</button>
+              <button type="button" id="bizModeSatBtn" onclick="switchBusinessMapLayer('hybrid')" class="px-2.5 py-1 rounded-lg text-roast-900">Satellite</button>
+              <button type="button" id="bizModeEmbedBtn" onclick="switchBusinessMapLayer('embed')" class="px-2.5 py-1 rounded-lg text-roast-900">Google Embed</button>
+            </div>
+          </div>
+
+          <div id="businessDispatchMap" class="w-full h-80 sm:h-96 rounded-2xl border-2 border-peanut-200 overflow-hidden bg-peanut-100"></div>
+
+          <div id="businessGoogleEmbedBox" class="hidden w-full h-80 sm:h-96 rounded-2xl border-2 border-peanut-200 overflow-hidden bg-peanut-100">
+            <iframe
+              id="businessGoogleEmbedIframe"
+              src="https://maps.google.com/maps?q=-0.6851055,33.0664348&z=8&output=embed"
+              class="w-full h-full border-0"
+              loading="lazy"
+              referrerpolicy="no-referrer-when-downgrade"
+              title="Business Google Maps Dispatch">
+            </iframe>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-stone-600 pt-1">
+            <div class="flex flex-wrap items-center gap-3">
+              <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-roast-900 inline-block"></span> Matugga HQ</span>
+              <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-amber-500 inline-block"></span> Pending</span>
+              <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-sky-500 inline-block"></span> Rider En Route</span>
+              <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span> Delivered</span>
+            </div>
+            <a id="bizActiveOrderNavLink" href="https://www.google.com/maps/@-0.6851055,33.0664348,8z?entry=ttu&g_ep=EgoyMDI2MTEyMy4wIKXMDSoASAFQAw%3D%3D" target="_blank" rel="noopener noreferrer" class="text-peanut-600 hover:text-peanut-500 font-extrabold underline flex items-center gap-1">
+              <i class="fa-solid fa-diamond-turn-right"></i> Launch Turn-by-Turn Google Navigation
+            </a>
+          </div>
+        </div>
+
+        <!-- Customer Call Desk & Phone Order Logger (5 cols) -->
+        <div class="lg:col-span-5 bg-white border-2 border-peanut-200 rounded-3xl p-5 shadow-xl space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="font-display font-black text-xl text-roast-900 flex items-center gap-2">
+                <i class="fa-solid fa-headset text-emerald-600"></i>
+                <span>Customer Call Desk</span>
+              </h2>
+              <p class="text-xs text-stone-500">Lines: <b>0707908007</b> / <b>0784759092</b></p>
+            </div>
+            <button onclick="simulateIncomingCustomerCall()" class="px-3 py-1.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-xs font-extrabold transition-all">
+              <i class="fa-solid fa-phone-volume mr-1"></i> Simulate Call
+            </button>
+          </div>
+
+          <!-- Active Call Console (Shown when Business Holder answers a call) -->
+          <div id="activeCallConsole" class="hidden bg-roast-900 text-peanut-50 rounded-2xl p-4 border-2 border-emerald-400 space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
+                <span class="text-xs font-extrabold text-emerald-300 uppercase">Live Call Connected</span>
+              </div>
+              <span id="liveCallTimer" class="font-mono text-xs font-black bg-roast-950 px-2.5 py-1 rounded-lg text-peanut-400">00:00</span>
+            </div>
+            <p id="activeCallSummary" class="text-xs text-peanut-100 font-semibold"></p>
+
+            <!-- Quick Phone Order Logger inside Live Call -->
+            <form onsubmit="logOrderFromLiveCall(event)" class="bg-roast-950 rounded-xl p-3 space-y-2 border border-roast-700">
+              <p class="text-[11px] font-extrabold text-peanut-400 uppercase">Convert Call to Order &amp; Assign Rider</p>
+              <div class="grid grid-cols-2 gap-2">
+                <select id="callOrderJarSelect" class="bg-roast-900 border border-roast-700 rounded-lg px-2 py-1.5 text-xs text-white"></select>
+                <input type="number" id="callOrderQty" min="1" value="2" class="bg-roast-900 border border-roast-700 rounded-lg px-2 py-1.5 text-xs text-white" />
+              </div>
+              <input type="text" id="callOrderAddress" placeholder="Drop-off area (e.g. Kampala Central)" required class="w-full bg-roast-900 border border-roast-700 rounded-lg px-2.5 py-1.5 text-xs text-white" />
+              <div class="flex gap-2">
+                <button type="submit" class="flex-1 py-1.5 rounded-lg bg-peanut-500 hover:bg-peanut-400 text-roast-950 font-extrabold text-xs">Save &amp; Dispatch Order</button>
+                <button type="button" onclick="endActiveCall()" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs">End Call</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Call History List -->
+          <div id="businessCallLogsList" class="space-y-2.5 max-h-72 overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+
+      <!-- Orders Queue with Rider Assignment (7 cols) & Fleet + Inventory Manager (5 cols) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        
+        <!-- Customer Orders & Rider Assignment Queue (7 cols) -->
+        <div class="lg:col-span-7 bg-white border-2 border-peanut-200 rounded-3xl p-5 shadow-xl space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-display font-black text-xl text-roast-900">Orders &amp; Rider Assignment Queue</h3>
+            <span class="text-xs font-bold text-stone-500">Assign any online Delivery Rider</span>
+          </div>
+          <div id="businessOrdersList" class="space-y-3"></div>
+        </div>
+
+        <!-- Registered Delivery Riders Roster & Jar Inventory (5 cols) -->
+        <div class="lg:col-span-5 space-y-6">
+          <!-- Delivery Riders Helping Business Holders -->
+          <div class="bg-white border-2 border-peanut-200 rounded-3xl p-5 shadow-xl space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-display font-black text-lg text-roast-900 flex items-center gap-2">
+                <i class="fa-solid fa-motorcycle text-sky-600"></i>
+                <span>Delivery Riders Fleet</span>
+              </h3>
+              <button onclick="openAuthModal('signup', 'rider')" class="px-2.5 py-1 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-900 text-[11px] font-extrabold">
+                + Add Rider
+              </button>
+            </div>
+            <div id="businessRidersFleetList" class="space-y-2"></div>
+          </div>
+
+          <!-- Product Inventory -->
+          <div class="bg-white border-2 border-peanut-200 rounded-3xl p-5 shadow-xl space-y-3">
+            <h3 class="font-display font-black text-lg text-roast-900">Gnuts Paste Jar Inventory</h3>
+            <form onsubmit="addNewProductItem(event)" class="bg-peanut-50 border border-peanut-200 rounded-2xl p-3 space-y-2">
+              <div class="grid grid-cols-2 gap-2">
+                <input type="text" id="newProdName" required placeholder="Jar Name" class="bg-white border border-peanut-200 rounded-xl px-2.5 py-1.5 text-xs font-semibold" />
+                <select id="newProdType" class="bg-white border border-peanut-200 rounded-xl px-2.5 py-1.5 text-xs font-semibold">
+                  <option value="Smooth">Smooth</option>
+                  <option value="Crunchy">Crunchy</option>
+                  <option value="Bulk">Bulk</option>
+                </select>
+              </div>
+              <div class="grid grid-cols-3 gap-2">
+                <input type="text" id="newProdWeight" required placeholder="500g" class="bg-white border border-peanut-200 rounded-xl px-2.5 py-1.5 text-xs font-semibold" />
+                <input type="number" id="newProdPrice" required min="1000" step="500" placeholder="Price UGX" class="bg-white border border-peanut-200 rounded-xl px-2.5 py-1.5 text-xs font-semibold" />
+                <input type="number" id="newProdStock" required min="1" value="25" placeholder="Stock" class="bg-white border border-peanut-200 rounded-xl px-2.5 py-1.5 text-xs font-semibold" />
+              </div>
+              <button type="submit" class="w-full py-2 rounded-xl bg-roast-900 hover:bg-roast-800 text-peanut-50 font-extrabold text-xs">
+                <i class="fa-solid fa-plus mr-1"></i> Add Product
+              </button>
+            </form>
+            <div id="businessInventoryList" class="space-y-2 max-h-52 overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 3: DELIVERY RIDER PORTAL (HELP BUSINESS HOLDERS DELIVER ORDERS)  -->
+    <!-- ===================================================================== -->
+    <div id="riderWorkspace" class="hidden space-y-8">
+      
+      <!-- Rider Profile & Online Status Banner -->
+      <div class="bg-gradient-to-r from-roast-950 via-roast-900 to-slate-900 text-peanut-50 rounded-3xl p-5 sm:p-7 border border-roast-700 shadow-xl flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="space-y-1">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-300 text-[11px] font-extrabold uppercase tracking-wider">
+              <i class="fa-solid fa-motorcycle mr-1"></i> Delivery Rider Dispatch Portal
+            </span>
+            <span id="riderPlateBadge" class="px-2.5 py-0.5 rounded-full bg-peanut-500/20 text-peanut-300 text-[11px] font-extrabold">
+              Plate: UFL 412K
+            </span>
+          </div>
+          <h1 id="riderWelcomeTitle" class="font-display font-black text-2xl sm:text-3xl text-white">Rider Kato — Matugga &amp; Central Zone</h1>
+          <p class="text-xs text-peanut-200">
+            Pick up Gnuts Paste jars from <b>The Grind House HQ (0707908007 / 0784759092)</b> and navigate to customer pins on Google Maps.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <!-- Active Rider Selector (If switching between registered riders) -->
+          <select id="activeRiderSelect" onchange="selectActiveRiderProfile(this.value)" class="bg-roast-950 border border-roast-700 rounded-xl px-3 py-2 text-xs font-extrabold text-white"></select>
+
+          <!-- Online / Offline Duty Toggle -->
+          <button id="riderDutyToggleBtn" onclick="toggleRiderDutyStatus()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs shadow flex items-center gap-2 transition-all">
+            <span class="w-2.5 h-2.5 rounded-full bg-white animate-pulse"></span>
+            <span id="riderDutyLabel">Online &amp; Available</span>
+          </button>
+
+          <!-- Rider Stats -->
+          <div class="bg-roast-950 border border-roast-700 rounded-2xl px-4 py-2 text-center">
+            <span class="text-[10px] uppercase text-peanut-300 font-bold block">Completed</span>
+            <span id="riderCompletedCount" class="font-display font-black text-lg text-emerald-400">0</span>
+          </div>
+          <div class="bg-roast-950 border border-roast-700 rounded-2xl px-4 py-2 text-center">
+            <span class="text-[10px] uppercase text-peanut-300 font-bold block">Rider Earnings</span>
+            <span id="riderEarningsTotal" class="font-display font-black text-sm text-peanut-400">UGX 0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rider Task List (5 cols) & Google Maps Turn-by-Turn Route Map (7 cols) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        
+        <!-- Left (5 cols): Assigned Deliveries & Open Dispatch Pool -->
+        <div class="lg:col-span-5 space-y-5">
+          <div class="bg-white border-2 border-peanut-200 rounded-3xl p-5 shadow-xl space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="font-display font-black text-lg text-roast-900 flex items-center gap-2">
+                <i class="fa-solid fa-box-open text-peanut-600"></i>
+                <span>My Assigned &amp; Available Deliveries</span>
+              </h2>
+              <button onclick="openAuthModal('signup', 'rider')" class="text-xs font-extrabold text-sky-700 hover:underline">
+                + New Rider Account
+              </button>
+            </div>
+            <p class="text-[11px] text-stone-500">Accept unassigned orders or complete deliveries assigned to you by the Business Holder.</p>
+            <div id="riderTasksContainer" class="space-y-3 max-h-[540px] overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+
+        <!-- Right (7 cols): Rider Live Google Maps Navigation -->
+        <div class="lg:col-span-7 bg-white border-2 border-peanut-200 rounded-3xl p-5 shadow-xl space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h2 class="font-display font-black text-xl text-roast-900 flex items-center gap-2">
+                <i class="fa-solid fa-diamond-turn-right text-sky-600"></i>
+                <span>Rider Google Maps Route</span>
+              </h2>
+              <p id="riderRouteSubtitle" class="text-xs text-stone-600">Anchored to Google Maps (@-0.6851055,33.0664348,8z). Select a delivery to navigate.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+              <a id="riderExternalGoogleNavBtn" href="https://www.google.com/maps/@-0.6851055,33.0664348,8z?entry=ttu&g_ep=EgoyMDI2MTEyMy4wIKXMDSoASAFQAw%3D%3D" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold flex items-center gap-1.5 shadow transition-all">
+                <i class="fa-brands fa-google"></i> Open Google Maps Navigation
+              </a>
+              <button onclick="simulateRiderMovement('rider')" class="px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold flex items-center gap-1.5 shadow transition-all">
+                <i class="fa-solid fa-motorcycle"></i> Simulate Trip
+              </button>
+            </div>
+          </div>
+
+          <div id="riderNavigationMap" class="w-full h-96 rounded-2xl border-2 border-peanut-200 overflow-hidden bg-peanut-100"></div>
+
+          <div class="bg-roast-900 text-peanut-50 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+            <div>
+              <span class="text-peanut-300 font-bold block">HQ Pickup Contact (The Grind House Matugga):</span>
+              <div class="flex items-center gap-3 mt-1 font-extrabold">
+                <a href="tel:0707908007" class="text-peanut-400 underline"><i class="fa-solid fa-phone mr-1"></i>0707908007</a>
+                <a href="tel:0784759092" class="text-peanut-400 underline"><i class="fa-solid fa-phone mr-1"></i>0784759092</a>
+              </div>
+            </div>
+            <a href="https://www.google.com/maps/@-0.6851055,33.0664348,8z?entry=ttu&g_ep=EgoyMDI2MTEyMy4wIKXMDSoASAFQAw%3D%3D" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-peanut-500 text-roast-950 font-black text-center">
+              View Google Maps Hub (-0.6851, 33.0664)
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ================= SLIDE-OVER SHOPPING CART DRAWER ================= -->
+  <div id="cartDrawerOverlay" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex justify-end">
+    <div class="w-full max-w-md bg-white h-full shadow-2xl flex flex-col justify-between p-6 overflow-y-auto">
+      <div class="space-y-4">
+        <div class="flex items-center justify-between border-b border-peanut-200 pb-4">
+          <h3 class="font-display font-black text-xl text-roast-900 flex items-center gap-2">
+            <i class="fa-solid fa-basket-shopping text-peanut-600"></i> Your Gnuts Paste Basket
+          </h3>
+          <button onclick="toggleCartDrawer(false)" class="w-8 h-8 rounded-full bg-peanut-100 hover:bg-peanut-200 text-roast-900 flex items-center justify-center">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <div id="cartItemsContainer" class="space-y-3"></div>
+      </div>
+
+      <div class="border-t border-peanut-200 pt-4 space-y-3">
+        <div class="flex justify-between text-xs font-bold text-stone-600">
+          <span>Basket Subtotal:</span>
+          <span id="drawerSubtotalText" class="text-roast-900">UGX 0</span>
+        </div>
+        <div class="flex justify-between text-xs font-bold text-stone-600">
+          <span>Pinned Delivery Fee:</span>
+          <span id="drawerFeeText" class="text-roast-900">UGX 15,000</span>
+        </div>
+        <div class="flex justify-between text-base font-black text-roast-900 pt-2 border-t border-peanut-100">
+          <span>Estimated Total:</span>
+          <span id="drawerTotalText" class="text-peanut-600">UGX 15,000</span>
+        </div>
+        <button onclick="toggleCartDrawer(false); switchRoleView('customer', 'deliveryMapSection');" class="w-full py-3 rounded-2xl bg-peanut-500 hover:bg-peanut-400 text-roast-950 font-black text-sm shadow-lg transition-all">
+          Proceed to Map &amp; Checkout
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= CUSTOMER CALL MODAL (0707908007 & 0784759092) ================= -->
+  <div id="customerCallModal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white border-2 border-peanut-200 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 relative">
+      <button onclick="closeCustomerCallModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-peanut-100 text-roast-900 flex items-center justify-center">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+
+      <div class="flex items-center gap-3">
+        <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-xl">
+          <i class="fa-solid fa-headset"></i>
+        </div>
+        <div>
+          <h3 class="font-display font-black text-xl text-roast-900">Call The Grind House</h3>
+          <p class="text-xs text-stone-600">Official lines printed on every Gnuts Paste jar</p>
+        </div>
+      </div>
+
+      <!-- Direct Carrier Phone Buttons -->
+      <div class="grid grid-cols-2 gap-2.5">
+        <a href="tel:0707908007" class="py-2.5 px-3 rounded-xl bg-roast-900 hover:bg-roast-800 text-peanut-50 font-extrabold text-xs text-center flex flex-col items-center justify-center">
+          <span><i class="fa-solid fa-phone text-peanut-400 mr-1"></i>0707908007</span>
+          <span class="text-[10px] text-peanut-300 font-semibold">Primary Sales Line</span>
+        </a>
+        <a href="tel:0784759092" class="py-2.5 px-3 rounded-xl bg-roast-900 hover:bg-roast-800 text-peanut-50 font-extrabold text-xs text-center flex flex-col items-center justify-center">
+          <span><i class="fa-solid fa-phone text-peanut-400 mr-1"></i>0784759092</span>
+          <span class="text-[10px] text-peanut-300 font-semibold">Dispatch &amp; Bulk Line</span>
+        </a>
+      </div>
+
+      <div class="border-t border-peanut-200 pt-3">
+        <p class="text-xs font-extrabold text-roast-800 mb-2">Or Ring Business Holder In-App:</p>
+        <form onsubmit="startCustomerInAppCall(event)" class="space-y-3">
+          <select id="callTargetLine" class="w-full bg-peanut-50 border border-peanut-200 rounded-xl px-3.5 py-2 text-xs font-bold text-roast-900">
+            <option value="0707908007 (Primary Desk)">Call Line 1: 0707908007 (Primary Desk)</option>
+            <option value="0784759092 (Dispatch & Bulk)">Call Line 2: 0784759092 (Dispatch &amp; Bulk)</option>
+          </select>
+          <input type="text" id="callCustName" required placeholder="Your Name *" class="w-full bg-peanut-50 border border-peanut-200 rounded-xl px-3.5 py-2 text-xs font-semibold" />
+          <input type="tel" id="callCustPhone" required placeholder="Your Phone Number *" class="w-full bg-peanut-50 border border-peanut-200 rounded-xl px-3.5 py-2 text-xs font-semibold" />
+          <select id="callCustTopic" class="w-full bg-peanut-50 border border-peanut-200 rounded-xl px-3.5 py-2 text-xs font-semibold">
+            <option value="Place a New Gnuts Paste Order">Place a New Gnuts Paste Order</option>
+            <option value="Track My Delivery Rider">Track My Delivery Rider</option>
+            <option value="Wholesale / Bulk Catering Inquiry">Wholesale / Bulk Catering Inquiry</option>
+            <option value="Customer Support">Customer Support</option>
+          </select>
+          <button type="submit" class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs shadow-lg flex items-center justify-center gap-2">
+            <i class="fa-solid fa-phone-volume"></i> Ring Business Desk Now
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 3-ROLE ACCOUNT MODAL (CUSTOMER / BUSINESS HOLDER / RIDER) ================= -->
+  <div id="authModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white border-2 border-peanut-200 rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl space-y-4 relative my-auto">
+      <button onclick="closeAuthModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-peanut-100 text-roast-900 flex items-center justify-center">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+
+      <div class="text-center">
+        <h3 class="font-display font-black text-2xl text-roast-900">The Grind House Account</h3>
+        <p class="text-xs text-stone-600 mt-1">Sign in or create an account as a <b>Customer</b>, <b>Business Holder</b>, or <b>Delivery Rider</b>.</p>
+      </div>
+
+      <!-- 1-Click Demo Logins for All 3 Roles -->
+      <div class="bg-peanut-50 p-2.5 rounded-2xl border border-peanut-200 space-y-1.5">
+        <span class="text-[10px] font-extrabold uppercase tracking-wider text-stone-500 block text-center">Instant 1-Click Role Demo Login</span>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button type="button" onclick="loginDemoAccount('customer')" class="py-2 px-2 rounded-xl bg-white hover:bg-peanut-100 border border-peanut-200 text-roast-900 font-extrabold text-[11px] shadow-xs">
+            <i class="fa-solid fa-user text-peanut-600 block mb-0.5"></i> Customer
+          </button>
+          <button type="button" onclick="loginDemoAccount('business')" class="py-2 px-2 rounded-xl bg-roast-900 hover:bg-roast-800 text-peanut-50 font-extrabold text-[11px] shadow-xs">
+            <i class="fa-solid fa-briefcase text-peanut-400 block mb-0.5"></i> Business
+          </button>
+          <button type="button" onclick="loginDemoAccount('rider')" class="py-2 px-2 rounded-xl bg-sky-700 hover:bg-sky-600 text-white font-extrabold text-[11px] shadow-xs">
+            <i class="fa-solid fa-motorcycle text-sky-200 block mb-0.5"></i> Rider
+          </button>
+        </div>
+      </div>
+
+      <!-- Auth Tabs -->
+      <div class="grid grid-cols-2 bg-peanut-100 p-1 rounded-xl text-xs font-extrabold">
+        <button id="tabSignInBtn" onclick="switchAuthTab('signin')" class="py-2 rounded-lg bg-roast-900 text-white">Sign In</button>
+        <button id="tabSignUpBtn" onclick="switchAuthTab('signup')" class="py-2 rounded-lg text-roast-900">Create Account</button>
+      </div>
+
+      <!-- Sign In Form -->
+      <form id="signInForm" onsubmit="handleAccountSignIn(event)" class="space-y-3">
+        <input type="text" id="loginIdentifier" required placeholder="Phone number or full name *" class="w-full bg-peanut-50 border border-peanut-200 rounded-xl px-3.5 py-2.5 text-xs font-semibold" />
+        <input type="password" id="loginPassword" required placeholder="Password *" class="w-full bg-peanut-50 border border-peanut-200 rounded-xl px-3.5 py-2.5 text-xs font-semibold" />
+        <button type="submit" class="w-full py-3 rounded-2xl bg-peanut-500 hover:bg-peanut-400 text-roast-950 font-black text-xs shadow-lg">
+          Sign In to Account
+        </button>
+      </form>
+
+      <!-- Create Account Form (With Rider Fields) -->
+      <form id="signUpForm" onsubmit="handleAccountSignUp(event)" class="hidden space-y-3">
+        <div>
+          <label class="block text-[11px] font-extrabold text-roast-800 mb-1">Choose Your Account Role *</label>
+          <select id="regRole" onchange="toggleRiderSignUpFields(this.value)" class="w-full bg-peanut-50 border border-peanut-200 rounded-xl px-3.5 py-2 text-xs font-extrabold text-roast-900">
+            <option value="customer">Customer (Order Gnuts Paste &amp; Track Deliveries)</option>
+            <option value="business">Business Holder (Take Calls, Assign Riders &amp; Manage Stock)</option>
+            <option value="rider">Delivery Rider (Help Business Holders Make Deliveries)</option>
+          </select>
+        </div>
+        <input type="text" id="regFullName" required placeholder="Full Name *" class="w-full bg-peanut-50 border border-peanut-200 rounded-xl px-3.5 py-2 text-xs font-semibold" />
+        <input type="tel" id="regPhone" required placeholder="Phone Number (e.g. 0707908007) *" class="w-full bg-peanut-50 border border-peanut-200 rounded-xl px-3.5 py-2 text-xs font-semibold" />
+
+        <!-- Rider-Specific Fields -->
+        <div id="riderSignUpFields" class="hidden space-y-2.5 bg-sky-50 border border-sky-200 rounded-2xl p-3">
+          <p class="text-[11px] font-extrabold text-sky-900"><i class="fa-solid fa-motorcycle mr-1"></i> Delivery Rider Details</p>
+          <input type="text" id="regRiderPlate" placeholder="Boda / Vehicle Plate (e.g. UFL 412K)" class="w-full bg-white border border-sky-200 rounded-xl px-3 py-2 text-xs font-semibold" />
+          <input type="text" id="regRiderZone" placeholder="Delivery Zone (e.g. Matugga / Kampala Central)" class="w-full bg-white border border-sky-200 rounded-xl px-3 py-2 text-xs font-semibold" />
+        </div>
+
+        <input type="password" id="regPassword" required placeholder="Create Password *" class="w-full bg-peanut-50 border border-peanut-200 rounded-xl px-3.5 py-2 text-xs font-semibold" />
+        <button type="submit" class="w-full py-3 rounded-2xl bg-roast-900 hover:bg-roast-800 text-peanut-50 font-black text-xs shadow-lg">
+          Create Account
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= FOOTER ================= -->
+  <footer class="bg-roast-950 text-peanut-200 border-t border-roast-800 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+      <div>
+        <span class="font-display font-black text-base text-white">THE GRIND <span class="text-peanut-400">HOUSE</span> — GNUTS PASTE</span>
+        <p class="text-peanut-200/75 mt-0.5">Matugga, Central Uganda • Freshly Stone-Ground Groundnut Paste</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-4 font-extrabold">
+        <a href="tel:0707908007" class="hover:text-peanut-400"><i class="fa-solid fa-phone mr-1 text-peanut-400"></i>0707908007</a>
+        <a href="tel:0784759092" class="hover:text-peanut-400"><i class="fa-solid fa-phone mr-1 text-peanut-400"></i>0784759092</a>
+        <a href="https://www.google.com/maps/@-0.6851055,33.0664348,8z?entry=ttu&g_ep=EgoyMDI2MTEyMy4wIKXMDSoASAFQAw%3D%3D" target="_blank" rel="noopener noreferrer" class="text-emerald-400 hover:underline">
+          <i class="fa-brands fa-google mr-1"></i>Google Maps Location
+        </a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ================= APPLICATION JAVASCRIPT ================= -->
+  <script>
+    // --- CORE CONSTANTS & GOOGLE MAPS ANCHOR ---
+    const GOOGLE_MAPS_PRIMARY_URL = "https://www.google.com/maps/@-0.6851055,33.0664348,8z?entry=ttu&g_ep=EgoyMDI2MTEyMy4wIKXMDSoASAFQAw%3D%3D";
+    const GOOGLE_MAPS_CENTER = { lat: -0.6851055, lng: 33.0664348, zoom: 8 };
+    const SHOP_HQ = { lat: 0.4536, lng: 32.5364, name: "The Grind House HQ (Matugga — 0707908007)" };
+    const OFFICIAL_PHONES = ["0707908007", "0784759092"];
+
+    // --- INITIAL PRODUCTS ---
+    const INITIAL_PRODUCTS = [
+      {
+        id: "gh-1",
+        name: "Classic Smooth Gnuts Paste",
+        type: "Smooth",
+        weight: "500g Jar",
+        price: 12000,
+        stock: 45,
+        badge: "Best Seller",
+        desc: "Velvety, stone-ground roasted Ugandan red groundnuts. Ideal for bread, porridge, and katogo."
+      },
+      {
+        id: "gh-2",
+        name: "Roasted Crunchy Gnuts Paste",
+        type: "Crunchy",
+        weight: "500g Jar",
+        price: 13000,
+        stock: 38,
+        badge: "Extra Crunch",
+        desc: "Creamy paste loaded with roasted peanut nibs for rich crunch in every spoonful."
+      },
+      {
+        id: "gh-3",
+        name: "Family Value Smooth Jar",
+        type: "Smooth",
+        weight: "1kg Jar",
+        price: 22000,
+        stock: 30,
+        badge: "Save UGX 2,000",
+        desc: "Double-sized 1kg family jar freshly ground to order in Matugga."
+      },
+      {
+        id: "gh-4",
+        name: "Family Value Crunchy Jar",
+        type: "Crunchy",
+        weight: "1kg Jar",
+        price: 23500,
+        stock: 22,
+        badge: "Family Pack",
+        desc: "1kg crunchy roasted groundnut paste for homes, hostels, and breakfast tables."
+      },
+      {
+        id: "gh-5",
+        name: "Catering & Wholesale Bucket",
+        type: "Bulk",
+        weight: "5kg Tub",
+        price: 95000,
+        stock: 14,
+        badge: "Wholesale",
+        desc: "Bulk 5kg food-grade tub for restaurants, schools, hotels, and retail resellers."
+      }
+    ];
+
+    // --- INITIAL DELIVERY RIDERS ---
+    const INITIAL_RIDERS = [
+      {
+        id: "RDR-1",
+        name: "Rider Kato",
+        phone: "0707908007",
+        plate: "UFL 412K",
+        zone: "Matugga / Bombo Rd & Kampala",
+        online: true,
+        completedCount: 14,
+        earningsUGX: 85000
+      },
+      {
+        id: "RDR-2",
+        name: "Rider Wasswa",
+        phone: "0784759092",
+        plate: "UFM 809P",
+        zone: "Wakiso / Kawempe & Entebbe",
+        online: true,
+        completedCount: 11,
+        earningsUGX: 72000
+      }
+    ];
+
+    // --- INITIAL ORDERS ---
+    const INITIAL_ORDERS = [
+      {
+        id: "ORD-1041",
+        customerName: "Sarah Namukasa",
+        customerPhone: "0772410982",
+        address: "Kampala Central (Nakasero)",
+        lat: 0.3163,
+        lng: 32.5822,
+        itemsSummary: "2x Classic Smooth (500g), 1x Roasted Crunchy (500g)",
+        deliveryFee: 5000,
+        totalUGX: 42000,
+        status: "Out for Delivery",
+        assignedRiderId: "RDR-1",
+        notes: "Call upon reaching main gate",
+        createdAt: "18 mins ago"
+      },
+      {
+        id: "ORD-1042",
+        customerName: "David Mukasa",
+        customerPhone: "0704882190",
+        address: "Google Maps Zone (-0.6851055, 33.0664348)",
+        lat: -0.6851055,
+        lng: 33.0664348,
+        itemsSummary: "1x Catering & Wholesale Bucket (5kg)",
+        deliveryFee: 15000,
+        totalUGX: 110000,
+        status: "Pending",
+        assignedRiderId: "",
+        notes: "Pinned via Google Maps link",
+        createdAt: "6 mins ago"
+      }
+    ];
+
+    // --- INITIAL CALL LOGS ---
+    const INITIAL_CALLS = [
+      {
+        id: "CALL-801",
+        callerName: "Sarah Namukasa",
+        callerPhone: "0772410982",
+        lineCalled: "0707908007",
+        topic: "Track My Delivery Rider",
+        status: "Answered (01:42)",
+        time: "12 mins ago"
+      },
+      {
+        id: "CALL-802",
+        callerName: "Peter Ssemwogerere",
+        callerPhone: "0758129044",
+        lineCalled: "0784759092",
+        topic: "Wholesale / Bulk Catering Inquiry",
+        status: "Answered (03:15)",
+        time: "35 mins ago"
+      }
+    ];
+
+    // --- APPLICATION STATE ---
+    let products = JSON.parse(localStorage.getItem("gh_products_v2")) || INITIAL_PRODUCTS;
+    let riders = JSON.parse(localStorage.getItem("gh_riders_v2")) || INITIAL_RIDERS;
+    let orders = JSON.parse(localStorage.getItem("gh_orders_v2")) || INITIAL_ORDERS;
+    let callLogs = JSON.parse(localStorage.getItem("gh_calls_v2")) || INITIAL_CALLS;
+    let accounts = JSON.parse(localStorage.getItem("gh_accounts_v2")) || [
+      { name: "Grace Nakato", phone: "0700111222", password: "123", role: "customer" },
+      { name: "The Grind House Owner", phone: "0707908007", password: "123", role: "business" },
+      { name: "Rider Kato", phone: "0784759092", password: "123", role: "rider", riderId: "RDR-1", plate: "UFL 412K", zone: "Matugga / Bombo Rd & Kampala" }
+    ];
+    let currentUser = JSON.parse(localStorage.getItem("gh_current_user_v2") || "null");
+    let cart = JSON.parse(localStorage.getItem("gh_cart_v2") || "[]");
+    let selectedProductCategory = "All";
+    let activeRoleView = "customer";
+    let selectedDispatchOrderId = orders[0] ? orders[0].id : null;
+    let activeRiderId = (currentUser && currentUser.riderId) || (riders[0] && riders[0].id) || "RDR-1";
+
+    // Delivery Pin State (Anchored at Google Maps Link -0.6851055, 33.0664348)
+    let deliveryPin = {
+      lat: GOOGLE_MAPS_CENTER.lat,
+      lng: GOOGLE_MAPS_CENTER.lng,
+      address: "Google Maps Delivery Zone (-0.6851055, 33.0664348)",
+      distanceKm: 139.9,
+      fee: 15000
+    };
+
+    // Map Instances & Tile Layers
+    let customerMap = null;
+    let customerPinMarker = null;
+    let custStreetLayer = null;
+    let custSatLayer = null;
+
+    let businessMap = null;
+    let bizStreetLayer = null;
+    let bizSatLayer = null;
+
+    let riderMap = null;
+    let riderStreetLayer = null;
+
+    let riderSimTimer = null;
+
+    // Live Call State
+    let pendingIncomingCall = null;
+    let activeLiveCall = null;
+    let liveCallSeconds = 0;
+    let liveCallInterval = null;
+
+    // --- PERSISTENCE HELPERS ---
+    function saveState() {
+      localStorage.setItem("gh_products_v2", JSON.stringify(products));
+      localStorage.setItem("gh_riders_v2", JSON.stringify(riders));
+      localStorage.setItem("gh_orders_v2", JSON.stringify(orders));
+      localStorage.setItem("gh_calls_v2", JSON.stringify(callLogs));
+      localStorage.setItem("gh_accounts_v2", JSON.stringify(accounts));
+      localStorage.setItem("gh_cart_v2", JSON.stringify(cart));
+      if (currentUser) {
+        localStorage.setItem("gh_current_user_v2", JSON.stringify(currentUser));
+      } else {
+        localStorage.removeItem("gh_current_user_v2");
+      }
+    }
+
+    function formatUGX(amount) {
+      return "UGX " + Number(amount || 0).toLocaleString("en-US");
+    }
+
+    function showToast(msg) {
+      let el = document.getElementById("ghToast");
+      if (!el) {
+        el = document.createElement("div");
+        el.id = "ghToast";
+        el.className = "fixed bottom-5 right-5 z-50 bg-roast-900 text-peanut-50 border border-peanut-400/50 px-4 py-3 rounded-2xl text-xs font-extrabold shadow-2xl transition-all duration-300 opacity-0 translate-y-2 pointer-events-none";
+        document.body.appendChild(el);
+      }
+      el.innerText = msg;
+      el.classList.remove("opacity-0", "translate-y-2");
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.add("opacity-0", "translate-y-2"), 3500);
+    }
+
+    // --- HAVERSINE DISTANCE & FEE CALCULATOR ---
+    function haversineKm(lat1, lon1, lat2, lon2) {
+      const toRad = d => (d * Math.PI) / 180;
+      const R = 6371;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function updateDeliveryMetrics(lat, lng, labelText) {
+      const dist = haversineKm(SHOP_HQ.lat, SHOP_HQ.lng, lat, lng);
+      const roundedDist = Number(dist.toFixed(1));
+      const fee = roundedDist < 0.8 ? 0 : Math.min(20000, Math.max(2500, Math.round((2000 + roundedDist * 140) / 500) * 500));
+      const eta = roundedDist < 0.8 ? 5 : Math.max(12, Math.round(12 + roundedDist * 1.1));
+
+      deliveryPin = {
+        lat,
+        lng,
+        address: labelText || `Google Maps Pin (${lat.toFixed(5)}, ${lng.toFixed(5)})`,
+        distanceKm: roundedDist,
+        fee
+      };
+
+      document.getElementById("custDistanceVal").innerText = `${roundedDist} km`;
+      document.getElementById("custEtaVal").innerText = `${eta} mins`;
+      document.getElementById("custFeeVal").innerText = fee === 0 ? "FREE Pickup" : formatUGX(fee);
+      if (labelText) {
+        document.getElementById("orderCustAddress").value = labelText;
+      }
+
+      const isDefaultCenter = Math.abs(lat - GOOGLE_MAPS_CENTER.lat) < 0.0001 && Math.abs(lng - GOOGLE_MAPS_CENTER.lng) < 0.0001;
+      const pinGoogleUrl = isDefaultCenter
+        ? GOOGLE_MAPS_PRIMARY_URL
+        : `https://www.google.com/maps?q=${lat.toFixed(7)},${lng.toFixed(7)}`;
+      const dirGoogleUrl = `https://www.google.com/maps/dir/?api=1&origin=${SHOP_HQ.lat},${SHOP_HQ.lng}&destination=${lat.toFixed(7)},${lng.toFixed(7)}&travelmode=driving`;
+
+      document.getElementById("custCoordsText").innerText = `Pin: ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+      document.getElementById("custExternalPinLink").href = pinGoogleUrl;
+      document.getElementById("custExternalDirectionsLink").href = dirGoogleUrl;
+
+      const iframe = document.getElementById("customerGoogleEmbedIframe");
+      if (iframe) {
+        const z = isDefaultCenter ? 8 : 15;
+        iframe.src = `https://maps.google.com/maps?q=${lat.toFixed(7)},${lng.toFixed(7)}&z=${z}&output=embed`;
+      }
+
+      refreshCartAndCheckoutTotals();
+    }
+
+    // --- RESILIENT LEAFLET TILE LAYER FACTORY (GOOGLE MAPS + OSM AUTO-FALLBACK) ---
+    function createResilientGoogleStreetLayer() {
+      const layer = L.tileLayer("https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}", {
+        maxZoom: 20,
+        attribution: "&copy; Google Maps"
+      });
+      let fallbackTriggered = false;
+      layer.on("tileerror", () => {
+        if (!fallbackTriggered && layer._map) {
+          fallbackTriggered = true;
+          const osm = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            maxZoom: 19,
+            attribution: "&copy; OpenStreetMap contributors"
+          });
+          osm.addTo(layer._map);
+        }
+      });
+      return layer;
+    }
+
+    function createGoogleHybridLayer() {
+      return L.tileLayer("https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}", {
+        maxZoom: 20,
+        attribution: "&copy; Google Maps Satellite"
+      });
+    }
+
+    // --- CUSTOMER MAP INITIALIZATION & CONTROLS ---
+    function initCustomerMap() {
+      const el = document.getElementById("customerMap");
+      if (!el || !window.L || customerMap) return;
+
+      customerMap = L.map("customerMap").setView(
+        [GOOGLE_MAPS_CENTER.lat, GOOGLE_MAPS_CENTER.lng],
+        GOOGLE_MAPS_CENTER.zoom
+      );
+
+      custStreetLayer = createResilientGoogleStreetLayer().addTo(customerMap);
+      custSatLayer = createGoogleHybridLayer();
+
+      const hqIcon = L.divIcon({
+        html: `<div style="background:#3D1E0D;color:#FBBF24;width:32px;height:32px;border-radius:9999px;display:flex;align-items:center;justify-content:center;border:3px solid #FDF8F2;box-shadow:0 4px 10px rgba(0,0,0,0.4);font-size:13px;"><i class="fa-solid fa-store"></i></div>`,
+        className: "",
+        iconSize: [32, 32],
+        iconAnchor: [16, 16]
+      });
+      L.marker([SHOP_HQ.lat, SHOP_HQ.lng], { icon: hqIcon })
+        .addTo(customerMap)
+        .bindPopup("<b>The Grind House HQ</b><br>Matugga • 0707908007 | 0784759092");
+
+      customerPinMarker = L.marker([GOOGLE_MAPS_CENTER.lat, GOOGLE_MAPS_CENTER.lng], { draggable: true })
+        .addTo(customerMap)
+        .bindPopup("<b>Delivery Drop-Off Pin</b><br>Drag or tap map to move")
+        .openPopup();
+
+      customerPinMarker.on("dragend", (e) => {
+        const pos = e.target.getLatLng();
+        updateDeliveryMetrics(pos.lat, pos.lng, `Google Maps Pin (${pos.lat.toFixed(5)}, ${pos.lng.toFixed(5)})`);
+      });
+
+      customerMap.on("click", (e) => {
+        customerPinMarker.setLatLng(e.latlng);
+        updateDeliveryMetrics(e.latlng.lat, e.latlng.lng, `Google Maps Pin (${e.latlng.lat.toFixed(5)}, ${e.latlng.lng.toFixed(5)})`);
+      });
+
+      updateDeliveryMetrics(GOOGLE_MAPS_CENTER.lat, GOOGLE_MAPS_CENTER.lng, deliveryPin.address);
+      setTimeout(() => customerMap && customerMap.invalidateSize(), 200);
+    }
+
+    function switchCustomerMapLayer(mode) {
+      const mapDiv = document.getElementById("customerMap");
+      const embedBox = document.getElementById("customerGoogleEmbedBox");
+      const streetBtn = document.getElementById("custModeStreetBtn");
+      const satBtn = document.getElementById("custModeSatBtn");
+      const embedBtn = document.getElementById("custModeEmbedBtn");
+
+      [streetBtn, satBtn, embedBtn].forEach(b => b.className = "px-2.5 py-1 rounded-lg text-roast-900");
+
+      if (mode === "embed") {
+        mapDiv.classList.add("hidden");
+        embedBox.classList.remove("hidden");
+        embedBtn.className = "px-2.5 py-1 rounded-lg bg-roast-900 text-peanut-50";
+      } else {
+        embedBox.classList.add("hidden");
+        mapDiv.classList.remove("hidden");
+        if (customerMap) {
+          customerMap.invalidateSize();
+          if (mode === "hybrid") {
+            if (customerMap.hasLayer(custStreetLayer)) customerMap.removeLayer(custStreetLayer);
+            if (!customerMap.hasLayer(custSatLayer)) custSatLayer.addTo(customerMap);
+            satBtn.className = "px-2.5 py-1 rounded-lg bg-roast-900 text-peanut-50";
+          } else {
+            if (customerMap.hasLayer(custSatLayer)) customerMap.removeLayer(custSatLayer);
+            if (!customerMap.hasLayer(custStreetLayer)) custStreetLayer.addTo(customerMap);
+            streetBtn.className = "px-2.5 py-1 rounded-lg bg-roast-900 text-peanut-50";
+          }
+        }
+      }
+    }
+
+    function setDeliveryPreset(label, lat, lng, zoom = 13) {
+      switchCustomerMapLayer("street");
+      if (customerMap && customerPinMarker) {
+        customerPinMarker.setLatLng([lat, lng]);
+        customerMap.setView([lat, lng], zoom);
+        customerMap.invalidateSize();
+      }
+      updateDeliveryMetrics(lat, lng, label);
+      showToast(`Delivery pin moved to ${label}`);
+    }
+
+    function applyPastedGoogleMapsLink() {
+      const raw = (document.getElementById("googleMapsLinkInput")?.value || "").trim();
+      if (!raw) {
+        showToast("Paste a Google Maps URL or lat, lng coordinates first!");
+        return;
+      }
+      const atMatch = raw.match(/@(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)(?:,(\d+(?:\.\d+)?)z)?/);
+      const qMatch = raw.match(/[?&](?:q|ll|destination)=(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/);
+      const rawPair = raw.match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/);
+
+      const m = atMatch || qMatch || rawPair;
+      if (!m) {
+        showToast("No coordinates found in that link. Try a link containing @lat,lng!");
+        return;
+      }
+      const lat = parseFloat(m[1]);
+      const lng = parseFloat(m[2]);
+      const zoom = atMatch && atMatch[3] ? Math.round(parseFloat(atMatch[3])) : 14;
+
+      setDeliveryPreset(`Google Maps Pin (${lat.toFixed(5)}, ${lng.toFixed(5)})`, lat, lng, zoom);
+      showToast("Coordinates extracted from Google Maps link!");
+    }
+
+    function useCustomerGPS() {
+      if (!navigator.geolocation) {
+        showToast("GPS not supported on this browser.");
+        return;
+      }
+      showToast("Locating your GPS position...");
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          setDeliveryPreset("My GPS Location", pos.coords.latitude, pos.coords.longitude, 15);
+        },
+        () => {
+          showToast("GPS permission denied. Tap anywhere on the map to place your pin.");
+        }
+      );
+    }
+
+    // --- 3-ROLE WORKSPACE SWITCHING (CUSTOMER / BUSINESS HOLDER / RIDER) ---
+    function switchRoleView(role, scrollTargetId = null) {
+      activeRoleView = role;
+      const custView = document.getElementById("customerWorkspace");
+      const bizView = document.getElementById("businessWorkspace");
+      const riderView = document.getElementById("riderWorkspace");
+
+      custView.classList.toggle("hidden", role !== "customer");
+      bizView.classList.toggle("hidden", role !== "business");
+      riderView.classList.toggle("hidden", role !== "rider");
+
+      const navCust = document.getElementById("navCustomerBtn");
+      const navBiz = document.getElementById("navBusinessBtn");
+      const navRdr = document.getElementById("navRiderBtn");
+
+      const mobCust = document.getElementById("mobCustomerBtn");
+      const mobBiz = document.getElementById("mobBusinessBtn");
+      const mobRdr = document.getElementById("mobRiderBtn");
+
+      if (navCust) navCust.className = role === "customer"
+        ? "px-3.5 py-2 rounded-xl bg-peanut-500 text-roast-950 shadow transition-all flex items-center gap-1.5"
+        : "px-3.5 py-2 rounded-xl text-peanut-200 hover:text-white transition-all flex items-center gap-1.5";
+      if (navBiz) navBiz.className = role === "business"
+        ? "px-3.5 py-2 rounded-xl bg-peanut-500 text-roast-950 shadow transition-all flex items-center gap-1.5"
+        : "px-3.5 py-2 rounded-xl text-peanut-200 hover:text-white transition-all flex items-center gap-1.5";
+      if (navRdr) navRdr.className = role === "rider"
+        ? "px-3.5 py-2 rounded-xl bg-sky-500 text-roast-950 shadow transition-all flex items-center gap-1.5"
+        : "px-3.5 py-2 rounded-xl text-peanut-200 hover:text-white transition-all flex items-center gap-1.5";
+
+      if (mobCust) mobCust.className = role === "customer" ? "py-2.5 text-center bg-peanut-500 text-roast-950" : "py-2.5 text-center text-peanut-200";
+      if (mobBiz) mobBiz.className = role === "business" ? "py-2.5 text-center bg-peanut-500 text-roast-950 border-x border-roast-800" : "py-2.5 text-center text-peanut-200 border-x border-roast-800";
+      if (mobRdr) mobRdr.className = role === "rider" ? "py-2.5 text-center bg-sky-500 text-roast-950" : "py-2.5 text-center text-peanut-200";
+
+      if (role === "business") {
+        renderBusinessPortal();
+        setTimeout(() => {
+          initBusinessMap();
+          if (businessMap) businessMap.invalidateSize();
+        }, 120);
+      } else if (role === "rider") {
+        renderRiderPortal();
+        setTimeout(() => {
+          initRiderMap();
+          if (riderMap) riderMap.invalidateSize();
+        }, 120);
+      } else {
+        setTimeout(() => {
+          if (customerMap) customerMap.invalidateSize();
+          if (scrollTargetId) {
+            document.getElementById(scrollTargetId)?.scrollIntoView({ behavior: "smooth" });
+          }
+        }, 120);
+      }
+    }
+
+    // --- PRODUCT CATALOG & SHOPPING CART ---
+    function filterProducts(cat) {
+      selectedProductCategory = cat;
+      ["All", "Smooth", "Crunchy", "Bulk"].forEach(c => {
+        const btn = document.getElementById(`cat-${c}`);
+        if (btn) {
+          btn.className = c === cat
+            ? "px-3.5 py-1.5 rounded-full bg-roast-900 text-peanut-50 text-xs font-extrabold"
+            : "px-3.5 py-1.5 rounded-full bg-peanut-100 hover:bg-peanut-200 text-roast-900 text-xs font-bold";
+        }
+      });
+      renderProductCatalog();
+    }
+
+    function renderProductCatalog() {
+      const grid = document.getElementById("productGrid");
+      if (!grid) return;
+
+      const list = selectedProductCategory === "All"
+        ? products
+        : products.filter(p => p.type === selectedProductCategory);
+
+      grid.innerHTML = list.map(p => `
+        <div class="bg-white border-2 border-peanut-200 hover:border-peanut-500 rounded-3xl p-5 shadow-lg flex flex-col justify-between transition-all hover:-translate-y-1">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="px-2.5 py-1 rounded-full bg-peanut-100 text-roast-900 text-[11px] font-extrabold">${p.badge || p.type}</span>
+              <span class="text-xs font-bold ${p.stock > 5 ? 'text-emerald-700' : 'text-rose-600'}">${p.stock} in stock</span>
+            </div>
+
+            <!-- Jar Illustration matching THE GRIND HOUSE Gnuts Paste Label -->
+            <div class="h-32 rounded-2xl bg-gradient-to-br from-peanut-100 to-peanut-200/70 flex items-center justify-center relative overflow-hidden">
+              <div class="w-16 h-24 rounded-xl bg-gradient-to-b from-amber-600 to-amber-800 border-2 border-roast-900 shadow-md flex flex-col items-center justify-between py-1.5">
+                <div class="w-14 h-2.5 rounded-sm bg-sky-600 border-b border-roast-900"></div>
+                <div class="w-14 bg-peanut-50 py-1 px-1 text-center border-y border-roast-900">
+                  <span class="text-[6.5px] font-black text-roast-900 block leading-tight">THE GRIND HOUSE</span>
+                  <span class="text-[5.5px] font-bold text-peanut-600 block">${p.weight}</span>
+                </div>
+                <div class="w-14 bg-roast-900 text-[4.5px] text-peanut-200 text-center font-bold py-0.5">0707908007</div>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex items-baseline justify-between gap-2">
+                <h3 class="font-display font-black text-lg text-roast-900">${p.name}</h3>
+                <span class="text-xs font-extrabold text-peanut-600 shrink-0">${p.weight}</span>
+              </div>
+              <p class="text-xs text-stone-600 mt-1 leading-relaxed">${p.desc}</p>
+            </div>
+          </div>
+
+          <div class="pt-4 mt-4 border-t border-peanut-100 flex items-center justify-between gap-2">
+            <span class="font-display font-black text-lg text-roast-900">${formatUGX(p.price)}</span>
+            <button onclick="addToCart('${p.id}')" ${p.stock <= 0 ? 'disabled' : ''} class="px-4 py-2.5 rounded-xl bg-peanut-500 hover:bg-peanut-400 disabled:opacity-40 text-roast-950 font-extrabold text-xs shadow flex items-center gap-1.5 transition-all">
+              <i class="fa-solid fa-plus"></i> Add to Basket
+            </button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function addToCart(productId) {
+      const prod = products.find(p => p.id === productId);
+      if (!prod || prod.stock <= 0) return;
+
+      const existing = cart.find(c => c.productId === productId);
+      if (existing) {
+        if (existing.qty >= prod.stock) {
+          showToast("Maximum available stock reached for this jar.");
+          return;
+        }
+        existing.qty += 1;
+      } else {
+        cart.push({ productId, qty: 1 });
+      }
+      saveState();
+      refreshCartAndCheckoutTotals();
+      showToast(`Added ${prod.name} to basket!`);
+    }
+
+    function updateCartQty(productId, delta) {
+      const idx = cart.findIndex(c => c.productId === productId);
+      if (idx === -1) return;
+      const prod = products.find(p => p.id === productId);
+      const nextQty = cart[idx].qty + delta;
+      if (nextQty <= 0) {
+        cart.splice(idx, 1);
+      } else if (prod && nextQty <= prod.stock) {
+        cart[idx].qty = nextQty;
+      }
+      saveState();
+      refreshCartAndCheckoutTotals();
+    }
+
+    function toggleCartDrawer(open) {
+      const overlay = document.getElementById("cartDrawerOverlay");
+      if (!overlay) return;
+      overlay.classList.toggle("hidden", !open);
+      if (open) refreshCartAndCheckoutTotals();
+    }
+
+    function refreshCartAndCheckoutTotals() {
+      let totalCount = 0;
+      let subtotal = 0;
+
+      const itemsHTML = cart.map(item => {
+        const prod = products.find(p => p.id === item.productId);
+        if (!prod) return "";
+        totalCount += item.qty;
+        subtotal += prod.price * item.qty;
+        return `
+          <div class="flex items-center justify-between gap-3 bg-peanut-50 border border-peanut-200 rounded-2xl p-3">
+            <div class="min-w-0">
+              <p class="text-xs font-extrabold text-roast-900 truncate">${prod.name}</p>
+              <p class="text-[11px] text-stone-600">${prod.weight} • ${formatUGX(prod.price)}</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button onclick="updateCartQty('${prod.id}', -1)" class="w-6 h-6 rounded-lg bg-white border border-peanut-200 text-xs font-black">-</button>
+              <span class="text-xs font-black w-4 text-center">${item.qty}</span>
+              <button onclick="updateCartQty('${prod.id}', 1)" class="w-6 h-6 rounded-lg bg-white border border-peanut-200 text-xs font-black">+</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const container = document.getElementById("cartItemsContainer");
+      if (container) {
+        container.innerHTML = itemsHTML || `<p class="text-xs text-stone-500 text-center py-8">Your basket is empty. Add Gnuts Paste jars from the catalog!</p>`;
+      }
+
+      const fee = deliveryPin.fee || 0;
+      const grandTotal = subtotal + fee;
+
+      document.getElementById("cartCountBadge").innerText = totalCount;
+      document.getElementById("checkoutCartCount").innerText = totalCount;
+      document.getElementById("drawerSubtotalText").innerText = formatUGX(subtotal);
+      document.getElementById("drawerFeeText").innerText = fee === 0 ? "FREE" : formatUGX(fee);
+      document.getElementById("drawerTotalText").innerText = formatUGX(grandTotal);
+
+      document.getElementById("checkoutSubtotalText").innerText = formatUGX(subtotal);
+      document.getElementById("checkoutFeeText").innerText = fee === 0 ? "FREE" : formatUGX(fee);
+      document.getElementById("checkoutTotalText").innerText = formatUGX(grandTotal);
+    }
+
+    // --- CUSTOMER ORDER SUBMISSION & TRACKER ---
+    function submitCustomerOrder(e) {
+      e.preventDefault();
+      if (cart.length === 0) {
+        showToast("Please add at least one Gnuts Paste jar to your basket first!");
+        document.getElementById("catalogSection").scrollIntoView({ behavior: "smooth" });
+        return;
+      }
+
+      const custName = document.getElementById("orderCustName").value.trim();
+      const custPhone = document.getElementById("orderCustPhone").value.trim();
+      const address = document.getElementById("orderCustAddress").value.trim();
+      const notes = document.getElementById("orderCustNotes").value.trim();
+
+      let subtotal = 0;
+      const summaryParts = [];
+      cart.forEach(item => {
+        const prod = products.find(p => p.id === item.productId);
+        if (prod) {
+          subtotal += prod.price * item.qty;
+          prod.stock = Math.max(0, prod.stock - item.qty);
+          summaryParts.push(`${item.qty}x ${prod.name} (${prod.weight})`);
+        }
+      });
+
+      // Automatically suggest first online rider or leave open for Business Holder assignment
+      const onlineRider = riders.find(r => r.online);
+      const fee = deliveryPin.fee || 0;
+
+      const newOrder = {
+        id: "ORD-" + Math.floor(1050 + Math.random() * 8900),
+        customerName: custName,
+        customerPhone: custPhone,
+        address,
+        lat: deliveryPin.lat,
+        lng: deliveryPin.lng,
+        itemsSummary: summaryParts.join(", "),
+        deliveryFee: fee,
+        totalUGX: subtotal + fee,
+        status: "Pending",
+        assignedRiderId: onlineRider ? onlineRider.id : "",
+        notes,
+        createdAt: "Just now"
+      };
+
+      orders.unshift(newOrder);
+      selectedDispatchOrderId = newOrder.id;
+      cart = [];
+      saveState();
+
+      renderProductCatalog();
+      refreshCartAndCheckoutTotals();
+      renderCustomerOrdersTracker();
+      updateHeaderBadges();
+      showToast(`Order ${newOrder.id} placed! ${onlineRider ? `Assigned to ${onlineRider.name} (${onlineRider.plate})` : "Ready for rider dispatch."}`);
+    }
+
+    function renderCustomerOrdersTracker() {
+      const box = document.getElementById("customerOrdersTracker");
+      if (!box) return;
+
+      box.innerHTML = orders.map(o => {
+        const rider = riders.find(r => r.id === o.assignedRiderId);
+        const badgeColor = o.status === "Delivered"
+          ? "bg-emerald-100 text-emerald-800"
+          : o.status === "Out for Delivery"
+            ? "bg-sky-100 text-sky-800"
+            : "bg-amber-100 text-amber-800";
+        return `
+          <div class="bg-peanut-50 border border-peanut-200 rounded-2xl p-3 text-xs space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="font-black text-roast-900">${o.id} • ${o.customerName}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${badgeColor}">${o.status}</span>
+            </div>
+            <p class="text-stone-700 font-medium">${o.itemsSummary}</p>
+            <div class="flex items-center justify-between text-[11px] text-stone-600">
+              <span><i class="fa-solid fa-motorcycle text-sky-600 mr-1"></i>${rider ? `${rider.name} (${rider.plate})` : "Awaiting Rider"}</span>
+              <span class="font-extrabold text-roast-900">${formatUGX(o.totalUGX)}</span>
+            </div>
+            <div class="flex items-center justify-between text-[11px] text-stone-500 pt-1 border-t border-peanut-200/70">
+              <span class="truncate max-w-[190px]"><i class="fa-solid fa-location-dot text-rose-500 mr-1"></i>${o.address}</span>
+              ${rider ? `<a href="tel:${rider.phone}" class="text-emerald-700 font-extrabold underline"><i class="fa-solid fa-phone mr-0.5"></i>Call Rider</a>` : `<a href="tel:0707908007" class="text-peanut-600 font-extrabold underline">0707908007</a>`}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // --- CUSTOMER-TO-BUSINESS LIVE CALL SYSTEM (0707908007 & 0784759092) ---
+    function openCustomerCallModal() {
+      if (currentUser) {
+        document.getElementById("callCustName").value = currentUser.name;
+        document.getElementById("callCustPhone").value = currentUser.phone;
+      }
+      document.getElementById("customerCallModal").classList.remove("hidden");
+    }
+
+    function closeCustomerCallModal() {
+      document.getElementById("customerCallModal").classList.add("hidden");
+    }
+
+    function startCustomerInAppCall(e) {
+      e.preventDefault();
+      const lineCalled = document.getElementById("callTargetLine").value;
+      const name = document.getElementById("callCustName").value.trim();
+      const phone = document.getElementById("callCustPhone").value.trim();
+      const topic = document.getElementById("callCustTopic").value;
+
+      pendingIncomingCall = {
+        id: "CALL-" + Math.floor(810 + Math.random() * 180),
+        callerName: name,
+        callerPhone: phone,
+        lineCalled,
+        topic,
+        time: "Just now"
+      };
+
+      closeCustomerCallModal();
+      document.getElementById("incomingCallDetails").innerText = `${name} (${phone}) calling ${lineCalled} — ${topic}`;
+      document.getElementById("incomingCallBanner").classList.remove("hidden");
+      showToast(`Ringing The Grind House (${lineCalled})...`);
+    }
+
+    function simulateIncomingCustomerCall() {
+      pendingIncomingCall = {
+        id: "CALL-" + Math.floor(810 + Math.random() * 180),
+        callerName: "Moses Kato",
+        callerPhone: "0782551904",
+        lineCalled: "0707908007",
+        topic: "Order 3x Family Smooth (1kg) to Kampala Central",
+        time: "Just now"
+      };
+      document.getElementById("incomingCallDetails").innerText =
+        `${pendingIncomingCall.callerName} (${pendingIncomingCall.callerPhone}) on 0707908007 — ${pendingIncomingCall.topic}`;
+      document.getElementById("incomingCallBanner").classList.remove("hidden");
+      showToast("Incoming customer call on 0707908007!");
+    }
+
+    function answerIncomingCall() {
+      if (!pendingIncomingCall) return;
+      switchRoleView("business");
+      activeLiveCall = { ...pendingIncomingCall };
+      pendingIncomingCall = null;
+      document.getElementById("incomingCallBanner").classList.add("hidden");
+
+      const consoleBox = document.getElementById("activeCallConsole");
+      consoleBox.classList.remove("hidden");
+      document.getElementById("activeCallSummary").innerText =
+        `Connected with ${activeLiveCall.callerName} (${activeLiveCall.callerPhone}) • Line: ${activeLiveCall.lineCalled} • ${activeLiveCall.topic}`;
+
+      const jarSelect = document.getElementById("callOrderJarSelect");
+      jarSelect.innerHTML = products.map(p => `<option value="${p.id}">${p.name} (${p.weight})</option>`).join("");
+
+      liveCallSeconds = 0;
+      clearInterval(liveCallInterval);
+      liveCallInterval = setInterval(() => {
+        liveCallSeconds++;
+        const mins = String(Math.floor(liveCallSeconds / 60)).padStart(2, "0");
+        const secs = String(liveCallSeconds % 60).padStart(2, "0");
+        document.getElementById("liveCallTimer").innerText = `${mins}:${secs}`;
+      }, 1000);
+    }
+
+    function declineIncomingCall() {
+      if (pendingIncomingCall) {
+        callLogs.unshift({
+          ...pendingIncomingCall,
+          status: "Missed / Declined"
+        });
+        saveState();
+        pendingIncomingCall = null;
+      }
+      document.getElementById("incomingCallBanner").classList.add("hidden");
+      if (activeRoleView === "business") renderBusinessPortal();
+    }
+
+    function logOrderFromLiveCall(e) {
+      e.preventDefault();
+      if (!activeLiveCall) return;
+      const prodId = document.getElementById("callOrderJarSelect").value;
+      const qty = Math.max(1, parseInt(document.getElementById("callOrderQty").value || "1", 10));
+      const area = document.getElementById("callOrderAddress").value.trim();
+      const prod = products.find(p => p.id === prodId) || products[0];
+      const onlineRider = riders.find(r => r.online);
+
+      if (prod) {
+        prod.stock = Math.max(0, prod.stock - qty);
+      }
+
+      const newOrder = {
+        id: "ORD-" + Math.floor(1050 + Math.random() * 8900),
+        customerName: activeLiveCall.callerName,
+        customerPhone: activeLiveCall.callerPhone,
+        address: area,
+        lat: 0.3163,
+        lng: 32.5822,
+        itemsSummary: `${qty}x ${prod.name} (${prod.weight}) [Phone Order]`,
+        deliveryFee: 5000,
+        totalUGX: prod.price * qty + 5000,
+        status: "Preparing",
+        assignedRiderId: onlineRider ? onlineRider.id : "",
+        notes: `Logged from call on ${activeLiveCall.lineCalled}`,
+        createdAt: "Just now"
+      };
+
+      orders.unshift(newOrder);
+      selectedDispatchOrderId = newOrder.id;
+      saveState();
+      renderBusinessPortal();
+      updateHeaderBadges();
+      if (businessMap) traceOrderOnMap(businessMap, newOrder.id);
+      showToast(`Phone order ${newOrder.id} saved & assigned to ${onlineRider ? onlineRider.name : "dispatch queue"}!`);
+    }
+
+    function endActiveCall() {
+      if (activeLiveCall) {
+        const mins = String(Math.floor(liveCallSeconds / 60)).padStart(2, "0");
+        const secs = String(liveCallSeconds % 60).padStart(2, "0");
+        callLogs.unshift({
+          ...activeLiveCall,
+          status: `Answered (${mins}:${secs})`
+        });
+        saveState();
+        activeLiveCall = null;
+      }
+      clearInterval(liveCallInterval);
+      document.getElementById("activeCallConsole").classList.add("hidden");
+      renderBusinessPortal();
+      showToast("Call ended & saved to call history.");
+    }
+
+    // --- SHARED ROUTE TRACER FOR BUSINESS & RIDER MAPS ---
+    function traceOrderOnMap(mapInstance, orderId) {
+      selectedDispatchOrderId = orderId;
+      if (!mapInstance) return;
+      clearInterval(riderSimTimer);
+
+      mapInstance.eachLayer(layer => {
+        if (layer instanceof L.Marker || layer instanceof L.Polyline) {
+          mapInstance.removeLayer(layer);
+        }
+      });
+
+      const hqIcon = L.divIcon({
+        html: `<div style="background:#3D1E0D;color:#FBBF24;width:34px;height:34px;border-radius:9999px;display:flex;align-items:center;justify-content:center;border:3px solid #FDF8F2;box-shadow:0 4px 12px rgba(0,0,0,0.4);font-size:14px;"><i class="fa-solid fa-store"></i></div>`,
+        className: "",
+        iconSize: [34, 34],
+        iconAnchor: [17, 17]
+      });
+      L.marker([SHOP_HQ.lat, SHOP_HQ.lng], { icon: hqIcon })
+        .addTo(mapInstance)
+        .bindPopup("<b>The Grind House HQ</b><br>Matugga • 0707908007 | 0784759092");
+
+      orders.forEach(o => {
+        const color = o.status === "Delivered" ? "#10B981" : o.status === "Out for Delivery" ? "#0EA5E9" : "#F59E0B";
+        const pinIcon = L.divIcon({
+          html: `<div style="background:${color};color:#210F06;width:28px;height:28px;border-radius:9999px;display:flex;align-items:center;justify-content:center;border:2.5px solid #ffffff;box-shadow:0 3px 8px rgba(0,0,0,0.35);font-size:12px;"><i class="fa-solid fa-location-dot"></i></div>`,
+          className: "",
+          iconSize: [28, 28],
+          iconAnchor: [14, 14]
+        });
+        L.marker([o.lat, o.lng], { icon: pinIcon })
+          .addTo(mapInstance)
+          .bindPopup(`<b>${o.id} — ${o.customerName}</b><br>${o.address}`);
+      });
+
+      const target = orders.find(o => o.id === orderId) || orders[0];
+      if (!target) return;
+
+      const navUrl = `https://www.google.com/maps/dir/?api=1&origin=${SHOP_HQ.lat},${SHOP_HQ.lng}&destination=${target.lat},${target.lng}&travelmode=driving`;
+      const bizNav = document.getElementById("bizActiveOrderNavLink");
+      if (bizNav) bizNav.href = navUrl;
+      const rdrNav = document.getElementById("riderExternalGoogleNavBtn");
+      if (rdrNav) rdrNav.href = navUrl;
+
+      const bizIframe = document.getElementById("businessGoogleEmbedIframe");
+      if (bizIframe) {
+        bizIframe.src = `https://maps.google.com/maps?q=${target.lat},${target.lng}&z=12&output=embed`;
+      }
+
+      const midLat = (SHOP_HQ.lat + target.lat) / 2 + 0.01;
+      const midLng = (SHOP_HQ.lng + target.lng) / 2 - 0.01;
+      const routeLine = L.polyline([
+        [SHOP_HQ.lat, SHOP_HQ.lng],
+        [midLat, midLng],
+        [target.lat, target.lng]
+      ], {
+        color: "#D97706",
+        weight: 5,
+        dashArray: "10, 8"
+      }).addTo(mapInstance);
+
+      mapInstance.fitBounds(routeLine.getBounds(), { padding: [45, 45] });
+      const dist = haversineKm(SHOP_HQ.lat, SHOP_HQ.lng, target.lat, target.lng).toFixed(1);
+      const assignedRider = riders.find(r => r.id === target.assignedRiderId);
+      const riderLabel = assignedRider ? ` • Rider: <b>${assignedRider.name} (${assignedRider.plate})</b>` : "";
+
+      const bizSum = document.getElementById("dispatchSummaryText");
+      if (bizSum) bizSum.innerHTML = `Tracing <b>${target.id}</b> (${target.customerName}) • <b>${dist} km</b>${riderLabel}`;
+      const rdrSum = document.getElementById("riderRouteSubtitle");
+      if (rdrSum) rdrSum.innerHTML = `Navigating <b>${target.id}</b> to <b>${target.customerName}</b> (${target.customerPhone}) • <b>${dist} km</b>`;
+    }
+
+    function simulateRiderMovement(context = "business") {
+      const mapInstance = context === "rider" ? riderMap : businessMap;
+      if (!mapInstance) return;
+      const target = orders.find(o => o.id === selectedDispatchOrderId) || orders[0];
+      if (!target) return;
+
+      clearInterval(riderSimTimer);
+      const riderIcon = L.divIcon({
+        html: `<div style="background:#0284C7;color:#ffffff;width:32px;height:32px;border-radius:9999px;display:flex;align-items:center;justify-content:center;border:2.5px solid #ffffff;box-shadow:0 4px 10px rgba(0,0,0,0.4);font-size:14px;"><i class="fa-solid fa-motorcycle"></i></div>`,
+        className: "",
+        iconSize: [32, 32],
+        iconAnchor: [16, 16]
+      });
+
+      let step = 0;
+      const totalSteps = 28;
+      const movingMarker = L.marker([SHOP_HQ.lat, SHOP_HQ.lng], { icon: riderIcon }).addTo(mapInstance);
+      showToast(`Simulating live rider trip for ${target.id}...`);
+
+      riderSimTimer = setInterval(() => {
+        step++;
+        const t = step / totalSteps;
+        const lat = SHOP_HQ.lat + (target.lat - SHOP_HQ.lat) * t;
+        const lng = SHOP_HQ.lng + (target.lng - SHOP_HQ.lng) * t;
+        movingMarker.setLatLng([lat, lng]);
+        if (step >= totalSteps) {
+          clearInterval(riderSimTimer);
+          showToast(`Rider arrived at ${target.customerName}'s drop-off pin!`);
+        }
+      }, 240);
+    }
+
+    // --- BUSINESS HOLDER PORTAL & RIDER ASSIGNMENT ---
+    function initBusinessMap() {
+      const el = document.getElementById("businessDispatchMap");
+      if (!el || !window.L) return;
+
+      if (!businessMap) {
+        businessMap = L.map("businessDispatchMap").setView(
+          [GOOGLE_MAPS_CENTER.lat, GOOGLE_MAPS_CENTER.lng],
+          GOOGLE_MAPS_CENTER.zoom
+        );
+        bizStreetLayer = createResilientGoogleStreetLayer().addTo(businessMap);
+        bizSatLayer = createGoogleHybridLayer();
+      }
+
+      businessMap.invalidateSize();
+      if (selectedDispatchOrderId) {
+        traceOrderOnMap(businessMap, selectedDispatchOrderId);
+      }
+    }
+
+    function switchBusinessMapLayer(mode) {
+      const mapDiv = document.getElementById("businessDispatchMap");
+      const embedBox = document.getElementById("businessGoogleEmbedBox");
+      const streetBtn = document.getElementById("bizModeStreetBtn");
+      const satBtn = document.getElementById("bizModeSatBtn");
+      const embedBtn = document.getElementById("bizModeEmbedBtn");
+
+      [streetBtn, satBtn, embedBtn].forEach(b => b.className = "px-2.5 py-1 rounded-lg text-roast-900");
+
+      if (mode === "embed") {
+        mapDiv.classList.add("hidden");
+        embedBox.classList.remove("hidden");
+        embedBtn.className = "px-2.5 py-1 rounded-lg bg-roast-900 text-peanut-50";
+      } else {
+        embedBox.classList.add("hidden");
+        mapDiv.classList.remove("hidden");
+        if (businessMap) {
+          businessMap.invalidateSize();
+          if (mode === "hybrid") {
+            if (businessMap.hasLayer(bizStreetLayer)) businessMap.removeLayer(bizStreetLayer);
+            if (!businessMap.hasLayer(bizSatLayer)) bizSatLayer.addTo(businessMap);
+            satBtn.className = "px-2.5 py-1 rounded-lg bg-roast-900 text-peanut-50";
+          } else {
+            if (businessMap.hasLayer(bizSatLayer)) businessMap.removeLayer(bizSatLayer);
+            if (!businessMap.hasLayer(bizStreetLayer)) bizStreetLayer.addTo(businessMap);
+            streetBtn.className = "px-2.5 py-1 rounded-lg bg-roast-900 text-peanut-50";
+          }
+        }
+      }
+    }
+
+    function assignRiderToOrder(orderId, riderId) {
+      const ord = orders.find(o => o.id === orderId);
+      if (!ord) return;
+      ord.assignedRiderId = riderId;
+      if (riderId && ord.status === "Pending") {
+        ord.status = "Preparing";
+      }
+      saveState();
+      renderBusinessPortal();
+      renderCustomerOrdersTracker();
+      if (businessMap) traceOrderOnMap(businessMap, orderId);
+      const r = riders.find(x => x.id === riderId);
+      showToast(r ? `Assigned ${orderId} to ${r.name} (${r.plate})` : `Unassigned rider from ${orderId}`);
+    }
+
+    function updateOrderStatus(orderId, newStatus) {
+      const ord = orders.find(o => o.id === orderId);
+      if (!ord) return;
+      const wasDelivered = ord.status === "Delivered";
+      ord.status = newStatus;
+
+      // Credit rider earnings when delivered for the first time
+      if (newStatus === "Delivered" && !wasDelivered && ord.assignedRiderId) {
+        const rider = riders.find(r => r.id === ord.assignedRiderId);
+        if (rider) {
+          rider.completedCount = (rider.completedCount || 0) + 1;
+          rider.earningsUGX = (rider.earningsUGX || 0) + (ord.deliveryFee || 5000);
+        }
+      }
+
+      saveState();
+      renderBusinessPortal();
+      renderRiderPortal();
+      renderCustomerOrdersTracker();
+      updateHeaderBadges();
+      if (businessMap && activeRoleView === "business") traceOrderOnMap(businessMap, orderId);
+      if (riderMap && activeRoleView === "rider") traceOrderOnMap(riderMap, orderId);
+      showToast(`Order ${orderId} marked as ${newStatus}`);
+    }
+
+    function addNewProductItem(e) {
+      e.preventDefault();
+      const newProd = {
+        id: "gh-" + Date.now(),
+        name: document.getElementById("newProdName").value.trim(),
+        type: document.getElementById("newProdType").value,
+        weight: document.getElementById("newProdWeight").value.trim(),
+        price: parseInt(document.getElementById("newProdPrice").value, 10),
+        stock: parseInt(document.getElementById("newProdStock").value, 10),
+        badge: "New Batch",
+        desc: "Freshly stone-ground Ugandan groundnut paste from The Grind House Matugga."
+      };
+      products.unshift(newProd);
+      saveState();
+      e.target.reset();
+      renderProductCatalog();
+      renderBusinessPortal();
+      showToast(`${newProd.name} added to catalog!`);
+    }
+
+    function adjustProductStock(productId, delta) {
+      const p = products.find(x => x.id === productId);
+      if (!p) return;
+      p.stock = Math.max(0, p.stock + delta);
+      saveState();
+      renderProductCatalog();
+      renderBusinessPortal();
+    }
+
+    function renderBusinessPortal() {
+      const activeCount = orders.filter(o => o.status !== "Delivered").length;
+      const onlineRidersCount = riders.filter(r => r.online).length;
+      const revenue = orders.reduce((acc, o) => acc + (o.totalUGX || 0), 0);
+
+      document.getElementById("bizStatOrders").innerText = activeCount;
+      document.getElementById("bizStatRiders").innerText = onlineRidersCount;
+      document.getElementById("bizStatRevenue").innerText = formatUGX(revenue);
+      document.getElementById("bizStatCalls").innerText = callLogs.length;
+
+      // Render Orders Queue with Rider Assignment Dropdown
+      const ordersBox = document.getElementById("businessOrdersList");
+      ordersBox.innerHTML = orders.map(o => `
+        <div class="bg-peanut-50 border ${o.id === selectedDispatchOrderId ? 'border-peanut-500 ring-2 ring-peanut-400/40' : 'border-peanut-200'} rounded-2xl p-4 space-y-2.5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="text-xs space-y-0.5">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-black text-roast-900">${o.id}</span>
+                <span class="font-bold text-roast-800">${o.customerName}</span>
+                <a href="tel:${o.customerPhone}" class="text-emerald-700 font-extrabold underline"><i class="fa-solid fa-phone mr-0.5"></i>${o.customerPhone}</a>
+              </div>
+              <p class="text-stone-700 font-semibold">${o.itemsSummary}</p>
+              <p class="text-[11px] text-stone-500"><i class="fa-solid fa-location-dot text-rose-500 mr-1"></i>${o.address} • <b>${formatUGX(o.totalUGX)}</b></p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+              <select onchange="updateOrderStatus('${o.id}', this.value)" class="bg-white border border-peanut-200 rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-roast-900">
+                <option value="Pending" ${o.status === "Pending" ? "selected" : ""}>Pending</option>
+                <option value="Preparing" ${o.status === "Preparing" ? "selected" : ""}>Preparing</option>
+                <option value="Out for Delivery" ${o.status === "Out for Delivery" ? "selected" : ""}>Out for Delivery</option>
+                <option value="Delivered" ${o.status === "Delivered" ? "selected" : ""}>Delivered</option>
+              </select>
+              <button onclick="traceOrderOnMap(businessMap, '${o.id}')" class="px-3 py-1.5 rounded-xl bg-roast-900 hover:bg-peanut-500 text-peanut-50 hover:text-roast-950 text-xs font-extrabold transition-all">
+                <i class="fa-solid fa-route mr-1"></i>Route
+              </button>
+              <a href="https://www.google.com/maps/dir/?api=1&origin=${SHOP_HQ.lat},${SHOP_HQ.lng}&destination=${o.lat},${o.lng}&travelmode=driving" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold">
+                <i class="fa-brands fa-google"></i>
+              </a>
+            </div>
+          </div>
+
+          <!-- Assign Delivery Rider Row -->
+          <div class="pt-2 border-t border-peanut-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+            <span class="font-extrabold text-roast-800 flex items-center gap-1.5">
+              <i class="fa-solid fa-motorcycle text-sky-600"></i> Assign Delivery Rider:
+            </span>
+            <select onchange="assignRiderToOrder('${o.id}', this.value)" class="bg-white border border-sky-300 rounded-xl px-3 py-1.5 text-xs font-extrabold text-roast-900">
+              <option value="">-- Unassigned (Open to All Riders) --</option>
+              ${riders.map(r => `
+                <option value="${r.id}" ${o.assignedRiderId === r.id ? "selected" : ""}>
+                  ${r.name} (${r.plate}) • ${r.online ? "Online" : "Offline"}
+                </option>
+              `).join("")}
+            </select>
+          </div>
+        </div>
+      `).join("");
+
+      // Render Delivery Riders Fleet
+      const fleetBox = document.getElementById("businessRidersFleetList");
+      fleetBox.innerHTML = riders.map(r => `
+        <div class="flex items-center justify-between gap-2 bg-sky-50/70 border border-sky-200 rounded-xl px-3 py-2 text-xs">
+          <div>
+            <p class="font-extrabold text-roast-900">${r.name} <span class="text-sky-700">(${r.plate})</span></p>
+            <p class="text-[11px] text-stone-600">${r.zone} • <a href="tel:${r.phone}" class="underline font-bold">${r.phone}</a></p>
+          </div>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${r.online ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-200 text-stone-600'}">
+            ${r.online ? 'Online' : 'Offline'}
+          </span>
+        </div>
+      `).join("");
+
+      // Render Call History
+      const callsBox = document.getElementById("businessCallLogsList");
+      callsBox.innerHTML = callLogs.map(c => `
+        <div class="bg-peanut-50 border border-peanut-200 rounded-2xl p-3 text-xs flex items-center justify-between gap-2">
+          <div>
+            <p class="font-extrabold text-roast-900">${c.callerName} <span class="font-normal text-stone-500">(${c.callerPhone})</span></p>
+            <p class="text-[11px] text-stone-600">Line: <b>${c.lineCalled || "0707908007"}</b> • ${c.topic}</p>
+          </div>
+          <div class="text-right shrink-0">
+            <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold block">${c.status}</span>
+            <span class="text-[10px] text-stone-400">${c.time}</span>
+          </div>
+        </div>
+      `).join("");
+
+      // Render Inventory List
+      const invBox = document.getElementById("businessInventoryList");
+      invBox.innerHTML = products.map(p => `
+        <div class="flex items-center justify-between gap-2 bg-peanut-50 border border-peanut-200 rounded-xl px-3 py-2 text-xs">
+          <div class="min-w-0">
+            <p class="font-extrabold text-roast-900 truncate">${p.name} (${p.weight})</p>
+            <p class="text-[11px] text-stone-600">${formatUGX(p.price)} • Stock: <b>${p.stock}</b></p>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button onclick="adjustProductStock('${p.id}', -1)" class="w-6 h-6 rounded-lg bg-white border border-peanut-200 font-black">-1</button>
+            <button onclick="adjustProductStock('${p.id}', 5)" class="px-2 h-6 rounded-lg bg-roast-900 text-peanut-50 font-black">+5</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    // --- DELIVERY RIDER PORTAL (HELPING BUSINESS HOLDERS DELIVER ORDERS) ---
+    function initRiderMap() {
+      const el = document.getElementById("riderNavigationMap");
+      if (!el || !window.L) return;
+
+      if (!riderMap) {
+        riderMap = L.map("riderNavigationMap").setView(
+          [GOOGLE_MAPS_CENTER.lat, GOOGLE_MAPS_CENTER.lng],
+          GOOGLE_MAPS_CENTER.zoom
+        );
+        riderStreetLayer = createResilientGoogleStreetLayer().addTo(riderMap);
+      }
+
+      riderMap.invalidateSize();
+      const riderOrders = orders.filter(o => o.assignedRiderId === activeRiderId || !o.assignedRiderId);
+      const targetOrder = riderOrders[0] || orders[0];
+      if (targetOrder) {
+        traceOrderOnMap(riderMap, targetOrder.id);
+      }
+    }
+
+    function selectActiveRiderProfile(riderId) {
+      activeRiderId = riderId;
+      renderRiderPortal();
+    }
+
+    function toggleRiderDutyStatus() {
+      const rider = riders.find(r => r.id === activeRiderId);
+      if (!rider) return;
+      rider.online = !rider.online;
+      saveState();
+      renderRiderPortal();
+      renderBusinessPortal();
+      updateHeaderBadges();
+      showToast(`${rider.name} is now ${rider.online ? "Online & Available for Deliveries" : "Offline"}`);
+    }
+
+    function claimDeliveryOrder(orderId) {
+      const ord = orders.find(o => o.id === orderId);
+      const rider = riders.find(r => r.id === activeRiderId);
+      if (!ord || !rider) return;
+
+      ord.assignedRiderId = rider.id;
+      ord.status = "Out for Delivery";
+      saveState();
+      renderRiderPortal();
+      renderBusinessPortal();
+      renderCustomerOrdersTracker();
+      updateHeaderBadges();
+      if (riderMap) traceOrderOnMap(riderMap, orderId);
+      showToast(`Accepted ${orderId}! Navigate to ${ord.customerName}.`);
+    }
+
+    function renderRiderPortal() {
+      const rider = riders.find(r => r.id === activeRiderId) || riders[0];
+      if (!rider) return;
+      activeRiderId = rider.id;
+
+      const selectEl = document.getElementById("activeRiderSelect");
+      if (selectEl) {
+        selectEl.innerHTML = riders.map(r => `
+          <option value="${r.id}" ${r.id === rider.id ? "selected" : ""}>${r.name} (${r.plate})</option>
+        `).join("");
+      }
+
+      document.getElementById("riderPlateBadge").innerText = `Plate: ${rider.plate}`;
+      document.getElementById("riderWelcomeTitle").innerText = `${rider.name} — ${rider.zone}`;
+      document.getElementById("riderCompletedCount").innerText = rider.completedCount || 0;
+      document.getElementById("riderEarningsTotal").innerText = formatUGX(rider.earningsUGX || 0);
+
+      const dutyBtn = document.getElementById("riderDutyToggleBtn");
+      const dutyLbl = document.getElementById("riderDutyLabel");
+      if (rider.online) {
+        dutyBtn.className = "px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs shadow flex items-center gap-2 transition-all";
+        dutyLbl.innerText = "Online & Available";
+      } else {
+        dutyBtn.className = "px-4 py-2.5 rounded-xl bg-stone-700 hover:bg-stone-600 text-stone-200 font-extrabold text-xs shadow flex items-center gap-2 transition-all";
+        dutyLbl.innerText = "Offline (Tap to Go Online)";
+      }
+
+      // Show orders assigned to this rider OR open unassigned orders
+      const relevantOrders = orders.filter(o => o.assignedRiderId === rider.id || !o.assignedRiderId);
+      const tasksBox = document.getElementById("riderTasksContainer");
+
+      if (relevantOrders.length === 0) {
+        tasksBox.innerHTML = `<p class="text-xs text-stone-500 text-center py-8">No deliveries assigned yet. Stay online to receive dispatches from The Grind House!</p>`;
+        return;
+      }
+
+      tasksBox.innerHTML = relevantOrders.map(o => {
+        const isMine = o.assignedRiderId === rider.id;
+        const isDone = o.status === "Delivered";
+        return `
+          <div class="bg-peanut-50 border-2 ${isDone ? 'border-emerald-300 opacity-80' : isMine ? 'border-sky-400' : 'border-amber-300'} rounded-2xl p-4 space-y-2.5 text-xs">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-black text-roast-900">${o.id} • ${o.customerName}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${isDone ? 'bg-emerald-100 text-emerald-800' : isMine ? 'bg-sky-100 text-sky-900' : 'bg-amber-100 text-amber-900'}">
+                ${isDone ? "Delivered" : isMine ? o.status : "Open Dispatch"}
+              </span>
+            </div>
+
+            <p class="text-stone-700 font-semibold">${o.itemsSummary}</p>
+            <p class="text-[11px] text-stone-600"><i class="fa-solid fa-location-dot text-rose-500 mr-1"></i><b>Drop-off:</b> ${o.address}</p>
+            <p class="text-[11px] text-stone-600"><i class="fa-solid fa-coins text-peanut-600 mr-1"></i>Collect: <b>${formatUGX(o.totalUGX)}</b> (Rider Fee: <b>${formatUGX(o.deliveryFee || 5000)}</b>)</p>
+
+            <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-peanut-200">
+              <a href="tel:${o.customerPhone}" class="px-2.5 py-1.5 rounded-xl bg-roast-900 text-peanut-50 font-extrabold text-[11px]">
+                <i class="fa-solid fa-phone mr-1 text-peanut-400"></i>${o.customerPhone}
+              </a>
+              <button onclick="traceOrderOnMap(riderMap, '${o.id}')" class="px-2.5 py-1.5 rounded-xl bg-peanut-200 hover:bg-peanut-300 text-roast-900 font-extrabold text-[11px]">
+                <i class="fa-solid fa-map mr-1"></i>Map
+              </button>
+              <a href="https://www.google.com/maps/dir/?api=1&origin=${SHOP_HQ.lat},${SHOP_HQ.lng}&destination=${o.lat},${o.lng}&travelmode=driving" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 text-white font-extrabold text-[11px]">
+                <i class="fa-brands fa-google mr-1"></i>Navigate
+              </a>
+              ${!isMine && !isDone ? `
+                <button onclick="claimDeliveryOrder('${o.id}')" class="flex-1 py-1.5 px-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-black text-[11px]">
+                  Accept Delivery
+                </button>
+              ` : ""}
+              ${isMine && !isDone ? `
+                <button onclick="updateOrderStatus('${o.id}', 'Delivered')" class="flex-1 py-1.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-[11px]">
+                  <i class="fa-solid fa-check mr-1"></i>Mark Delivered
+                </button>
+              ` : ""}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // --- 3-ROLE ACCOUNT SYSTEM (CUSTOMER, BUSINESS HOLDER, DELIVERY RIDER) ---
+    function openAuthModal(tab = "signin", preselectRole = null) {
+      switchAuthTab(tab);
+      if (preselectRole) {
+        const regRole = document.getElementById("regRole");
+        if (regRole) {
+          regRole.value = preselectRole;
+          toggleRiderSignUpFields(preselectRole);
+        }
+      }
+      document.getElementById("authModal").classList.remove("hidden");
+    }
+
+    function closeAuthModal() {
+      document.getElementById("authModal").classList.add("hidden");
+    }
+
+    function switchAuthTab(tab) {
+      const inForm = document.getElementById("signInForm");
+      const upForm = document.getElementById("signUpForm");
+      const inBtn = document.getElementById("tabSignInBtn");
+      const upBtn = document.getElementById("tabSignUpBtn");
+
+      if (tab === "signup") {
+        inForm.classList.add("hidden");
+        upForm.classList.remove("hidden");
+        upBtn.className = "py-2 rounded-lg bg-roast-900 text-white";
+        inBtn.className = "py-2 rounded-lg text-roast-900";
+      } else {
+        upForm.classList.add("hidden");
+        inForm.classList.remove("hidden");
+        inBtn.className = "py-2 rounded-lg bg-roast-900 text-white";
+        upBtn.className = "py-2 rounded-lg text-roast-900";
+      }
+    }
+
+    function toggleRiderSignUpFields(role) {
+      const box = document.getElementById("riderSignUpFields");
+      if (box) box.classList.toggle("hidden", role !== "rider");
+    }
+
+    function applyLoggedInUser(user) {
+      currentUser = user;
+      saveState();
+      renderAccountSlot();
+      closeAuthModal();
+
+      if (user.role === "business") {
+        switchRoleView("business");
+        showToast(`Signed in as Business Holder: ${user.name}`);
+      } else if (user.role === "rider") {
+        if (user.riderId) activeRiderId = user.riderId;
+        switchRoleView("rider");
+        showToast(`Signed in as Delivery Rider: ${user.name} (${user.plate || "Boda"})`);
+      } else {
+        switchRoleView("customer");
+        document.getElementById("orderCustName").value = user.name;
+        document.getElementById("orderCustPhone").value = user.phone;
+        showToast(`Welcome back, ${user.name}!`);
+      }
+    }
+
+    function loginDemoAccount(role) {
+      const demo = accounts.find(a => a.role === role) || {
+        name: role === "business" ? "The Grind House Owner" : role === "rider" ? "Rider Kato" : "Grace Nakato",
+        phone: role === "business" ? "0707908007" : role === "rider" ? "0784759092" : "0700111222",
+        role,
+        riderId: role === "rider" ? "RDR-1" : undefined,
+        plate: role === "rider" ? "UFL 412K" : undefined
+      };
+      applyLoggedInUser(demo);
+    }
+
+    function handleAccountSignIn(e) {
+      e.preventDefault();
+      const idVal = document.getElementById("loginIdentifier").value.trim().toLowerCase();
+      const passVal = document.getElementById("loginPassword").value.trim();
+      const found = accounts.find(a => (a.phone.toLowerCase() === idVal || a.name.toLowerCase() === idVal) && a.password === passVal);
+      if (!found) {
+        showToast("Invalid credentials. Try the 1-Click Role Demo buttons or create a new account!");
+        return;
+      }
+      applyLoggedInUser(found);
+    }
+
+    function handleAccountSignUp(e) {
+      e.preventDefault();
+      const role = document.getElementById("regRole").value;
+      const name = document.getElementById("regFullName").value.trim();
+      const phone = document.getElementById("regPhone").value.trim();
+      const password = document.getElementById("regPassword").value.trim();
+
+      let riderId = undefined;
+      let plate = undefined;
+      let zone = undefined;
+
+      if (role === "rider") {
+        riderId = "RDR-" + Math.floor(10 + Math.random() * 89);
+        plate = (document.getElementById("regRiderPlate").value.trim() || "UFL 990R").toUpperCase();
+        zone = document.getElementById("regRiderZone").value.trim() || "Matugga & Kampala Central";
+
+        riders.unshift({
+          id: riderId,
+          name,
+          phone,
+          plate,
+          zone,
+          online: true,
+          completedCount: 0,
+          earningsUGX: 0
+        });
+        activeRiderId = riderId;
+      }
+
+      const newAcc = { name, phone, password, role, riderId, plate, zone };
+      accounts.push(newAcc);
+      applyLoggedInUser(newAcc);
+      updateHeaderBadges();
+    }
+
+    function logoutAccount() {
+      currentUser = null;
+      saveState();
+      renderAccountSlot();
+      switchRoleView("customer");
+      showToast("Signed out of account.");
+    }
+
+    function renderAccountSlot() {
+      const slot = document.getElementById("accountHeaderSlot");
+      if (!slot) return;
+      if (currentUser) {
+        const badgeLabel = currentUser.role === "business" ? "Owner" : currentUser.role === "rider" ? "Rider" : "Customer";
+        const badgeClass = currentUser.role === "rider" ? "bg-sky-500/20 text-sky-300" : "bg-peanut-500/20 text-peanut-300";
+        slot.innerHTML = `
+          <div class="flex items-center gap-2 bg-roast-800 border border-roast-700 px-3 py-1.5 rounded-xl text-xs">
+            <span class="font-extrabold text-white hidden sm:inline">${currentUser.name}</span>
+            <span class="px-1.5 py-0.5 rounded ${badgeClass} text-[10px] font-extrabold uppercase">${badgeLabel}</span>
+            <button onclick="logoutAccount()" class="text-rose-400 hover:text-rose-300 font-bold ml-1" title="Sign Out">
+              <i class="fa-solid fa-right-from-bracket"></i>
+            </button>
+          </div>
+        `;
+      } else {
+        slot.innerHTML = `
+          <button onclick="openAuthModal('signin')" class="px-3.5 py-2 rounded-xl bg-peanut-500 hover:bg-peanut-400 text-roast-950 font-extrabold text-xs shadow transition-all">
+            <i class="fa-solid fa-user mr-1"></i> Account
+          </button>
+        `;
+      }
+    }
+
+    function updateHeaderBadges() {
+      const pending = orders.filter(o => o.status !== "Delivered").length;
+      const badge = document.getElementById("pendingOrdersBadge");
+      if (badge) badge.innerText = pending;
+
+      const riderJobs = orders.filter(o => o.status !== "Delivered").length;
+      const rBadge = document.getElementById("riderActiveBadge");
+      if (rBadge) rBadge.innerText = riderJobs;
+    }
+
+    // --- INITIALIZE APPLICATION ON LOAD ---
+    window.addEventListener("DOMContentLoaded", () => {
+      renderAccountSlot();
+      renderProductCatalog();
+      refreshCartAndCheckoutTotals();
+      renderCustomerOrdersTracker();
+      updateHeaderBadges();
+      initCustomerMap();
+
+      if (currentUser) {
+        if (currentUser.role === "business") {
+          switchRoleView("business");
+        } else if (currentUser.role === "rider") {
+          switchRoleView("rider");
+        } else {
+          document.getElementById("orderCustName").value = currentUser.name;
+          document.getElementById("orderCustPhone").value = currentUser.phone;
+        }
+      }
+    });
+  </script>
+</body>
+</html>
