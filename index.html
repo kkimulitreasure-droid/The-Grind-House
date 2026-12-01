@@ -3,272 +3,456 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EduCore — School Management System (Interactive Preview)</title>
+  <title>EduCore — Multi-Tenant School Ledger</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Inter -->
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <style>
-    body { font-family: 'Inter', sans-serif; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #fafaf9;
+      color: #171717;
+    }
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
     @media print {
       .no-print { display: none !important; }
-      body { background: white !important; }
+      body { background: #ffffff !important; }
     }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 antialiased">
+<body class="bg-[#fafaf9] text-[#171717] antialiased selection:bg-neutral-900 selection:text-white">
 
-  <!-- ==================== TOP LIVE PREVIEW ROLE SWITCHER BANNER ==================== -->
-  <div class="no-print bg-indigo-950 text-white px-4 py-2.5 border-b border-indigo-800 sticky top-0 z-40 shadow-md">
-    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-      <div class="flex items-center gap-2 text-xs sm:text-sm">
-        <span class="inline-flex items-center gap-1.5 bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2.5 py-0.5 rounded-full font-semibold">
-          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Live Interactive Preview
+  <!-- ==================== TOP MULTI-TENANT WORKSPACE & ROLE BAR ==================== -->
+  <div class="no-print bg-white border-b border-[#e5e5e5] px-4 py-2.5 sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+      
+      <!-- Left: Active School Workspace Switcher -->
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-neutral-500">
+          <i data-lucide="building-2" class="w-3.5 h-3.5 text-neutral-800"></i> School Workspace:
         </span>
-        <span class="text-indigo-200 hidden md:inline">Switch portals instantly to test every account role:</span>
+        <select id="global-school-switcher" onchange="switchSchool(this.value)"
+          class="px-3 py-1.5 rounded-lg border border-[#e5e5e5] bg-[#fafaf9] text-xs font-semibold text-[#171717] focus:outline-none focus:border-neutral-900">
+        </select>
+        <button onclick="openSchoolOnboardingModal('register')"
+          class="px-3 py-1.5 rounded-lg bg-[#171717] hover:bg-neutral-800 text-white text-xs font-medium transition flex items-center gap-1.5">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i> Register New School
+        </button>
+        <button onclick="openSqlModal()"
+          class="px-3 py-1.5 rounded-lg border border-[#e5e5e5] bg-white hover:bg-neutral-100 text-[#171717] text-xs font-medium transition flex items-center gap-1.5">
+          <i data-lucide="database" class="w-3.5 h-3.5"></i> Supabase Multi-Tenant SQL
+        </button>
       </div>
 
+      <!-- Right: Role Switcher within Active School -->
       <div class="flex flex-wrap items-center gap-1.5">
+        <span class="text-[11px] uppercase tracking-wider text-neutral-400 font-semibold mr-1">Role:</span>
         <button onclick="switchRole('admin')" id="role-pill-admin"
-          class="role-pill px-3 py-1 rounded-lg text-xs font-semibold transition bg-indigo-600 text-white shadow-sm">
+          class="role-pill px-2.5 py-1 rounded-md text-xs font-medium transition bg-[#171717] text-white">
           Admin
         </button>
         <button onclick="switchRole('teacher')" id="role-pill-teacher"
-          class="role-pill px-3 py-1 rounded-lg text-xs font-semibold transition bg-indigo-900/80 text-indigo-200 hover:bg-indigo-800">
-          Teacher (AOI Marks)
+          class="role-pill px-2.5 py-1 rounded-md text-xs font-medium transition bg-white border border-[#e5e5e5] text-neutral-600 hover:text-[#171717]">
+          Teacher (AOI)
         </button>
         <button onclick="switchRole('parent')" id="role-pill-parent"
-          class="role-pill px-3 py-1 rounded-lg text-xs font-semibold transition bg-indigo-900/80 text-indigo-200 hover:bg-indigo-800">
-          Parent (Child Report)
+          class="role-pill px-2.5 py-1 rounded-md text-xs font-medium transition bg-white border border-[#e5e5e5] text-neutral-600 hover:text-[#171717]">
+          Parent
         </button>
         <button onclick="switchRole('accountant')" id="role-pill-accountant"
-          class="role-pill px-3 py-1 rounded-lg text-xs font-semibold transition bg-indigo-900/80 text-indigo-200 hover:bg-indigo-800">
-          Accountant (Fees)
+          class="role-pill px-2.5 py-1 rounded-md text-xs font-medium transition bg-white border border-[#e5e5e5] text-neutral-600 hover:text-[#171717]">
+          Accountant
         </button>
-        <button onclick="openAuthPreview()"
-          class="ml-1 px-2.5 py-1 rounded-lg text-xs font-medium border border-indigo-700 text-indigo-200 hover:bg-indigo-900 transition">
-          Login Screen
+        <button onclick="openSchoolOnboardingModal('login')"
+          class="ml-1 px-2.5 py-1 rounded-md text-xs font-medium border border-[#e5e5e5] bg-[#fafaf9] text-neutral-700 hover:bg-neutral-100 transition">
+          School Login
         </button>
       </div>
     </div>
   </div>
 
-  <!-- ==================== TOAST NOTIFICATION BOX ==================== -->
-  <div id="toast-box" class="no-print fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300">
-    <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl border border-slate-700 flex items-center gap-3 text-sm">
-      <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400 shrink-0"></i>
-      <span id="toast-message">Saved successfully</span>
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast-box" class="no-print fixed bottom-5 right-5 z-50 hidden">
+    <div class="bg-[#171717] text-white px-4 py-3 rounded-xl border border-neutral-700 shadow-lg flex items-center gap-2.5 text-xs font-medium">
+      <i data-lucide="check" class="w-4 h-4 text-neutral-300 shrink-0"></i>
+      <span id="toast-message">Saved</span>
     </div>
   </div>
 
-  <!-- ==================== CONFIRMATION MODAL (REPLACES confirm()) ==================== -->
-  <div id="confirm-modal" class="no-print fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-100">
-      <div class="flex items-center gap-3 text-red-600 mb-3">
-        <div class="p-2 bg-red-50 rounded-xl"><i data-lucide="alert-triangle" class="w-5 h-5"></i></div>
-        <h3 class="font-bold text-slate-900 text-lg">Confirm Action</h3>
-      </div>
-      <p id="confirm-text" class="text-sm text-slate-600 mb-6">Are you sure you want to remove this record?</p>
+  <!-- ==================== CONFIRMATION MODAL ==================== -->
+  <div id="confirm-modal" class="no-print fixed inset-0 bg-neutral-900/40 z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl max-w-sm w-full p-6 border border-[#e5e5e5] shadow-lg">
+      <h3 class="font-semibold text-[#171717] text-base mb-1.5">Confirm Record Removal</h3>
+      <p id="confirm-text" class="text-sm text-neutral-600 mb-5">Are you sure you want to delete this entry?</p>
       <div class="flex justify-end gap-2">
-        <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Cancel</button>
-        <button id="confirm-yes-btn" class="px-4 py-2 rounded-xl text-sm font-semibold bg-red-600 hover:bg-red-700 text-white">Delete</button>
+        <button onclick="closeConfirmModal()" class="px-3.5 py-2 rounded-lg border border-[#e5e5e5] text-xs font-medium text-neutral-700 hover:bg-neutral-50">Cancel</button>
+        <button id="confirm-yes-btn" class="px-3.5 py-2 rounded-lg text-xs font-medium bg-[#171717] hover:bg-neutral-800 text-white">Remove</button>
       </div>
     </div>
   </div>
 
-  <!-- ==================== LOGIN / SIGN UP MODAL PREVIEW ==================== -->
-  <div id="auth-modal" class="no-print fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-100 p-7 relative">
-      <button onclick="closeAuthPreview()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700 p-1.5 rounded-lg">
-        <i data-lucide="x" class="w-5 h-5"></i>
+  <!-- ==================== SCHOOL ONBOARDING / LOGIN MODAL ==================== -->
+  <div id="onboarding-modal" class="no-print fixed inset-0 bg-neutral-900/50 z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-xl border border-[#e5e5e5] shadow-xl p-6 relative">
+      <button onclick="closeSchoolOnboardingModal()" class="absolute top-4 right-4 text-neutral-400 hover:text-[#171717] p-1">
+        <i data-lucide="x" class="w-4 h-4"></i>
       </button>
-      <div class="flex items-center gap-3 mb-5">
-        <div class="bg-indigo-600 text-white p-2.5 rounded-xl">
-          <i data-lucide="graduation-cap" class="w-7 h-7"></i>
-        </div>
-        <div>
-          <h1 class="text-xl font-bold text-slate-900">EduCore SMS Login</h1>
-          <p class="text-xs text-slate-500">Supabase Auth — Select a role to enter demo</p>
-        </div>
+
+      <!-- Tabs inside Modal -->
+      <div class="flex border-b border-[#e5e5e5] mb-5">
+        <button type="button" id="modal-tab-register" onclick="setOnboardingTab('register')"
+          class="pb-2.5 px-3 text-xs font-semibold border-b-2 border-[#171717] text-[#171717]">
+          Create New School Workspace
+        </button>
+        <button type="button" id="modal-tab-login" onclick="setOnboardingTab('login')"
+          class="pb-2.5 px-3 text-xs font-semibold border-b-2 border-transparent text-neutral-500 hover:text-[#171717]">
+          Log Into Existing School
+        </button>
       </div>
 
-      <form onsubmit="handleDemoLogin(event)" class="space-y-4">
+      <!-- Form A: Create New School Workspace -->
+      <form id="register-school-form" onsubmit="handleCreateSchool(event)" class="space-y-3.5">
+        <p class="text-xs text-neutral-500 leading-relaxed">
+          Provision an isolated multi-tenant workspace for your school with separate learners, staff, AOI marks, and fee ledgers.
+        </p>
         <div>
-          <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Select Portal Role</label>
-          <select id="modal-role-select" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-medium focus:ring-2 focus:ring-indigo-500 focus:outline-none">
-            <option value="admin">Administrator (Headteacher / DOS)</option>
-            <option value="teacher">Teacher (Record AOI Marks)</option>
-            <option value="parent">Parent (View Child Report & Fees)</option>
-            <option value="accountant">Accountant / Bursar (Fees & Balances)</option>
+          <label class="block text-xs font-medium text-neutral-700 mb-1">School Name</label>
+          <input type="text" id="new-school-name" required placeholder="e.g. Kampala Modern High School"
+            class="w-full px-3 py-2 rounded-lg border border-[#e5e5e5] text-sm focus:outline-none focus:border-neutral-900" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-neutral-700 mb-1">Unique School Code</label>
+            <input type="text" id="new-school-code" required placeholder="e.g. SCH-303"
+              class="w-full px-3 py-2 rounded-lg border border-[#e5e5e5] text-sm font-mono-num uppercase focus:outline-none focus:border-neutral-900" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-neutral-700 mb-1">Location / District</label>
+            <input type="text" id="new-school-location" placeholder="e.g. Wakiso"
+              class="w-full px-3 py-2 rounded-lg border border-[#e5e5e5] text-sm focus:outline-none focus:border-neutral-900" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-neutral-700 mb-1">Administrator Full Name</label>
+          <input type="text" id="new-school-admin" required placeholder="e.g. Mr. Wasswa Robert"
+            class="w-full px-3 py-2 rounded-lg border border-[#e5e5e5] text-sm focus:outline-none focus:border-neutral-900" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-neutral-700 mb-1">Administrator Email</label>
+          <input type="email" id="new-school-email" required placeholder="admin@kampalamodern.ac.ug"
+            class="w-full px-3 py-2 rounded-lg border border-[#e5e5e5] text-sm focus:outline-none focus:border-neutral-900" />
+        </div>
+        <button type="submit" class="w-full bg-[#171717] hover:bg-neutral-800 text-white font-medium py-2.5 rounded-lg text-xs transition">
+          Create Isolated School Workspace
+        </button>
+      </form>
+
+      <!-- Form B: Log Into Existing School -->
+      <form id="login-school-form" onsubmit="handleExistingSchoolLogin(event)" class="hidden space-y-3.5">
+        <div>
+          <label class="block text-xs font-medium text-neutral-700 mb-1">Select Registered School</label>
+          <select id="login-school-select"
+            class="w-full px-3 py-2 rounded-lg border border-[#e5e5e5] bg-white text-sm font-medium focus:outline-none focus:border-neutral-900">
           </select>
         </div>
         <div>
-          <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Email Address</label>
-          <input type="email" id="modal-email" value="staff@stjudesmatugga.ac.ug" required
-            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+          <label class="block text-xs font-medium text-neutral-700 mb-1">Portal Role</label>
+          <select id="login-role-select"
+            class="w-full px-3 py-2 rounded-lg border border-[#e5e5e5] bg-white text-sm font-medium focus:outline-none focus:border-neutral-900">
+            <option value="admin">School Administrator</option>
+            <option value="teacher">Teacher (AOI Marks)</option>
+            <option value="parent">Parent (Child Report & Fees)</option>
+            <option value="accountant">Accountant / Bursar</option>
+          </select>
         </div>
         <div>
-          <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Password</label>
-          <input type="password" value="••••••••••••" required
-            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+          <label class="block text-xs font-medium text-neutral-700 mb-1">Staff / Parent Email</label>
+          <input type="email" id="login-email-input" value="staff@school.ac.ug" required
+            class="w-full px-3 py-2 rounded-lg border border-[#e5e5e5] text-sm focus:outline-none focus:border-neutral-900" />
         </div>
-        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-xl transition shadow-sm">
-          Sign In to Portal
+        <div>
+          <label class="block text-xs font-medium text-neutral-700 mb-1">Password</label>
+          <input type="password" value="••••••••••••" required
+            class="w-full px-3 py-2 rounded-lg border border-[#e5e5e5] text-sm focus:outline-none focus:border-neutral-900" />
+        </div>
+        <button type="submit" class="w-full bg-[#171717] hover:bg-neutral-800 text-white font-medium py-2.5 rounded-lg text-xs transition">
+          Enter School Workspace
         </button>
       </form>
     </div>
   </div>
 
-  <!-- ==================== MAIN APPLICATION SHELL ==================== -->
-  <div class="min-h-[calc(100vh-44px)] flex flex-col md:flex-row">
+  <!-- ==================== SUPABASE MULTI-TENANT SQL MODAL ==================== -->
+  <div id="sql-modal" class="no-print fixed inset-0 bg-neutral-900/50 z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-3xl rounded-xl border border-[#e5e5e5] shadow-xl flex flex-col max-h-[88vh]">
+      <div class="p-4 border-b border-[#e5e5e5] flex items-center justify-between">
+        <div>
+          <h3 class="font-semibold text-[#171717] text-sm">Supabase Multi-Tenant SQL Schema & RLS Policies</h3>
+          <p class="text-xs text-neutral-500">Isolates every school via <code class="font-mono-num text-[#171717]">schools</code> + <code class="font-mono-num text-[#171717]">school_id</code> Row Level Security.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="copySqlSchema()" class="px-3 py-1.5 rounded-lg bg-[#171717] hover:bg-neutral-800 text-white text-xs font-medium flex items-center gap-1.5">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy SQL
+          </button>
+          <button onclick="closeSqlModal()" class="p-1.5 text-neutral-400 hover:text-[#171717]">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+      <div class="p-4 overflow-y-auto bg-[#fafaf9]">
+        <pre id="sql-schema-code" class="text-xs font-mono-num text-neutral-800 leading-relaxed whitespace-pre-wrap select-all">-- 1. SCHOOLS (TENANTS) TABLE
+CREATE TABLE IF NOT EXISTS schools (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  school_code TEXT UNIQUE NOT NULL,
+  name TEXT NOT NULL,
+  location TEXT,
+  owner_id UUID REFERENCES auth.users(id) ON DELETE SET NULL
+);
 
-    <!-- Sidebar -->
-    <aside class="no-print w-full md:w-64 bg-slate-900 text-slate-200 flex flex-col justify-between shrink-0">
+-- 2. PROFILES (LINKS USER TO ONE SCHOOL + ROLE)
+CREATE TABLE IF NOT EXISTS profiles (
+  id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  school_id UUID REFERENCES schools(id) ON DELETE CASCADE NOT NULL,
+  full_name TEXT NOT NULL,
+  role TEXT CHECK (role IN ('admin', 'teacher', 'parent', 'accountant')) NOT NULL DEFAULT 'teacher',
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- 3. STUDENTS (SCOPED BY school_id)
+CREATE TABLE IF NOT EXISTS students (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  school_id UUID REFERENCES schools(id) ON DELETE CASCADE NOT NULL,
+  admission_no TEXT NOT NULL,
+  full_name TEXT NOT NULL,
+  grade_class TEXT NOT NULL,
+  guardian_name TEXT,
+  guardian_phone TEXT,
+  parent_user_id UUID REFERENCES auth.users(id) ON DELETE SET NULL,
+  fees_balance NUMERIC(12, 2) DEFAULT 0.00,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  UNIQUE(school_id, admission_no)
+);
+
+-- 4. TEACHERS (SCOPED BY school_id)
+CREATE TABLE IF NOT EXISTS teachers (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  school_id UUID REFERENCES schools(id) ON DELETE CASCADE NOT NULL,
+  user_id UUID REFERENCES auth.users(id) ON DELETE SET NULL,
+  full_name TEXT NOT NULL,
+  subject TEXT NOT NULL,
+  phone TEXT,
+  email TEXT,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- 5. ACTIVITIES OF INTEGRATION MARKS (SCOPED BY school_id)
+CREATE TABLE IF NOT EXISTS aoi_marks (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  school_id UUID REFERENCES schools(id) ON DELETE CASCADE NOT NULL,
+  student_id UUID REFERENCES students(id) ON DELETE CASCADE NOT NULL,
+  recorded_by UUID REFERENCES auth.users(id) ON DELETE SET NULL,
+  subject TEXT NOT NULL,
+  activity_title TEXT NOT NULL,
+  term TEXT DEFAULT 'Term 3',
+  score NUMERIC(5, 2) NOT NULL,
+  max_score NUMERIC(5, 2) NOT NULL DEFAULT 3,
+  teacher_comment TEXT,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- 6. FEE PAYMENTS LEDGER (SCOPED BY school_id)
+CREATE TABLE IF NOT EXISTS fee_payments (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  school_id UUID REFERENCES schools(id) ON DELETE CASCADE NOT NULL,
+  student_id UUID REFERENCES students(id) ON DELETE CASCADE NOT NULL,
+  amount_paid NUMERIC(12, 2) NOT NULL CHECK (amount_paid > 0),
+  payment_method TEXT NOT NULL,
+  receipt_no TEXT NOT NULL,
+  recorded_by UUID REFERENCES auth.users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  UNIQUE(school_id, receipt_no)
+);
+
+-- 7. HELPER FUNCTION: GET CURRENT USER'S school_id
+CREATE OR REPLACE FUNCTION current_school_id()
+RETURNS UUID AS $$
+  SELECT school_id FROM public.profiles WHERE id = auth.uid() LIMIT 1;
+$$ LANGUAGE sql SECURITY DEFINER STABLE;
+
+-- 8. ENABLE STRICT MULTI-TENANT ROW LEVEL SECURITY (RLS)
+ALTER TABLE schools ENABLE ROW LEVEL SECURITY;
+ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE students ENABLE ROW LEVEL SECURITY;
+ALTER TABLE teachers ENABLE ROW LEVEL SECURITY;
+ALTER TABLE aoi_marks ENABLE ROW LEVEL SECURITY;
+ALTER TABLE fee_payments ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Users see own school" ON schools
+  FOR SELECT TO authenticated USING (id = current_school_id());
+
+CREATE POLICY "Anyone authenticated can register a school" ON schools
+  FOR INSERT TO authenticated WITH CHECK (true);
+
+CREATE POLICY "School isolation on profiles" ON profiles
+  FOR ALL TO authenticated USING (school_id = current_school_id()) WITH CHECK (school_id = current_school_id());
+
+CREATE POLICY "School isolation on students" ON students
+  FOR ALL TO authenticated USING (school_id = current_school_id()) WITH CHECK (school_id = current_school_id());
+
+CREATE POLICY "School isolation on teachers" ON teachers
+  FOR ALL TO authenticated USING (school_id = current_school_id()) WITH CHECK (school_id = current_school_id());
+
+CREATE POLICY "School isolation on aoi_marks" ON aoi_marks
+  FOR ALL TO authenticated USING (school_id = current_school_id()) WITH CHECK (school_id = current_school_id());
+
+CREATE POLICY "School isolation on fee_payments" ON fee_payments
+  FOR ALL TO authenticated USING (school_id = current_school_id()) WITH CHECK (school_id = current_school_id());</pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN WORKSPACE SHELL ==================== -->
+  <div class="min-h-[calc(100vh-49px)] flex flex-col md:flex-row">
+
+    <!-- Monochrome Sidebar -->
+    <aside class="no-print w-full md:w-64 bg-white border-b md:border-b-0 md:border-r border-[#e5e5e5] flex flex-col justify-between shrink-0">
       <div>
-        <div class="p-5 flex items-center gap-3 border-b border-slate-800">
-          <div class="bg-indigo-500 text-white p-2 rounded-xl shadow-sm">
-            <i data-lucide="graduation-cap" class="w-6 h-6"></i>
-          </div>
-          <div>
-            <span class="text-lg font-bold text-white tracking-tight block leading-none">EduCore SMS</span>
-            <span id="sidebar-role-badge" class="inline-block mt-1.5 text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-md bg-indigo-600/40 text-indigo-200 font-semibold">
-              Admin Portal
+        <div class="p-5 border-b border-[#e5e5e5]">
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-bold tracking-tight text-[#171717]">EDUCORE LEDGER</span>
+            <span id="sidebar-school-code" class="font-mono-num text-[11px] px-2 py-0.5 rounded border border-[#e5e5e5] bg-[#fafaf9] text-neutral-700 font-semibold">
+              SCH-101
             </span>
           </div>
+          <p id="sidebar-school-name" class="text-xs font-medium text-neutral-600 mt-1.5 truncate">St. Jude Secondary School</p>
+          <span id="sidebar-role-badge" class="inline-block mt-2 text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-neutral-100 text-neutral-700 font-semibold border border-[#e5e5e5]">
+            Admin Workspace
+          </span>
         </div>
 
         <nav id="nav-menu" class="p-3 space-y-1">
           <button onclick="switchTab('dashboard')" id="nav-dashboard" data-roles="admin,teacher,parent,accountant"
-            class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-indigo-600 text-white font-medium text-sm transition">
-            <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard
+            class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg bg-[#171717] text-white font-medium text-xs transition">
+            <i data-lucide="layout-grid" class="w-4 h-4"></i> Overview Ledger
           </button>
           <button onclick="switchTab('aoi')" id="nav-aoi" data-roles="admin,teacher"
-            class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl hover:bg-slate-800 text-slate-300 font-medium text-sm transition">
-            <i data-lucide="file-check-2" class="w-4 h-4"></i> AOI Marks (Integration)
+            class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-neutral-100 text-neutral-600 font-medium text-xs transition">
+            <i data-lucide="file-check-2" class="w-4 h-4"></i> AOI Marks (Teacher)
           </button>
           <button onclick="switchTab('parent-portal')" id="nav-parent-portal" data-roles="admin,parent"
-            class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl hover:bg-slate-800 text-slate-300 font-medium text-sm transition">
-            <i data-lucide="book-open-check" class="w-4 h-4"></i> Child Report & Fees
+            class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-neutral-100 text-neutral-600 font-medium text-xs transition">
+            <i data-lucide="book-open" class="w-4 h-4"></i> Child Report & Fees
           </button>
           <button onclick="switchTab('accountant')" id="nav-accountant" data-roles="admin,accountant"
-            class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl hover:bg-slate-800 text-slate-300 font-medium text-sm transition">
-            <i data-lucide="wallet" class="w-4 h-4"></i> Fees & Balances
+            class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-neutral-100 text-neutral-600 font-medium text-xs transition">
+            <i data-lucide="receipt" class="w-4 h-4"></i> Fees & Balances
           </button>
           <button onclick="switchTab('students')" id="nav-students" data-roles="admin"
-            class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl hover:bg-slate-800 text-slate-300 font-medium text-sm transition">
+            class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-neutral-100 text-neutral-600 font-medium text-xs transition">
             <i data-lucide="users" class="w-4 h-4"></i> Learners Directory
           </button>
           <button onclick="switchTab('teachers')" id="nav-teachers" data-roles="admin"
-            class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl hover:bg-slate-800 text-slate-300 font-medium text-sm transition">
+            class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-neutral-100 text-neutral-600 font-medium text-xs transition">
             <i data-lucide="briefcase" class="w-4 h-4"></i> Teaching Staff
           </button>
           <button onclick="switchTab('attendance')" id="nav-attendance" data-roles="admin,teacher"
-            class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl hover:bg-slate-800 text-slate-300 font-medium text-sm transition">
-            <i data-lucide="clipboard-check" class="w-4 h-4"></i> Daily Attendance
+            class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-neutral-100 text-neutral-600 font-medium text-xs transition">
+            <i data-lucide="check-square" class="w-4 h-4"></i> Daily Attendance
           </button>
         </nav>
       </div>
 
-      <div class="p-4 border-t border-slate-800">
-        <div class="bg-slate-800/70 rounded-xl p-3 mb-3">
-          <p id="active-user-name" class="text-sm font-semibold text-white truncate">Mr. Mukasa Livingstone</p>
-          <p id="active-user-email" class="text-xs text-slate-400 truncate">admin@stjudesmatugga.ac.ug</p>
+      <div class="p-4 border-t border-[#e5e5e5] bg-[#fafaf9]">
+        <div class="mb-2.5">
+          <p id="active-user-name" class="text-xs font-semibold text-[#171717] truncate">Mr. Mukasa Livingstone</p>
+          <p id="active-user-email" class="text-[11px] text-neutral-500 truncate">admin@stjudesmatugga.ac.ug</p>
         </div>
-        <button onclick="openAuthPreview()"
-          class="w-full flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-200 py-2 px-4 rounded-xl text-xs font-semibold transition">
-          <i data-lucide="log-out" class="w-4 h-4"></i> Switch / Sign Out
+        <button onclick="openSchoolOnboardingModal('login')"
+          class="w-full flex items-center justify-center gap-1.5 bg-white hover:bg-neutral-100 border border-[#e5e5e5] text-[#171717] py-1.5 px-3 rounded-lg text-xs font-medium transition">
+          <i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i> Switch School / Account
         </button>
       </div>
     </aside>
 
-    <!-- Main Content -->
-    <main class="flex-1 p-5 md:p-8 overflow-y-auto max-w-7xl mx-auto w-full">
+    <!-- Main Ledger Content -->
+    <main class="flex-1 p-5 md:p-8 overflow-y-auto max-w-6xl mx-auto w-full">
 
-      <!-- ==================== 1. DASHBOARD OVERVIEW ==================== -->
+      <!-- ==================== 1. OVERVIEW LEDGER ==================== -->
       <section id="tab-dashboard" class="tab-content space-y-6">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-[#e5e5e5]">
           <div>
-            <h1 class="text-2xl font-bold text-slate-900">St. Jude Secondary School — Matugga</h1>
-            <p id="dashboard-subtitle" class="text-sm text-slate-500">Academic Year 2026 · Term 3 Overview</p>
+            <div class="flex items-center gap-2">
+              <h1 id="header-school-name" class="text-xl font-bold text-[#171717]">St. Jude Secondary School</h1>
+              <span id="header-school-code" class="font-mono-num text-xs px-2 py-0.5 rounded bg-white border border-[#e5e5e5] text-neutral-600">SCH-101</span>
+            </div>
+            <p id="dashboard-subtitle" class="text-xs text-neutral-500 mt-1">Isolated Tenant Workspace · Matugga · Academic Year 2026</p>
           </div>
           <div class="flex items-center gap-2">
-            <span class="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-semibold border border-indigo-100">
-              Supabase PostgreSQL Connected (Demo Mode)
+            <span class="px-2.5 py-1 rounded-md bg-white border border-[#e5e5e5] text-neutral-600 text-xs font-mono-num">
+              tenant_id: <span id="header-tenant-id">sch-101</span>
             </span>
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200 flex items-center gap-4">
-            <div class="p-3 bg-indigo-100 text-indigo-600 rounded-xl"><i data-lucide="users" class="w-6 h-6"></i></div>
-            <div>
-              <p class="text-xs font-medium text-slate-500 uppercase">Total Learners</p>
-              <h3 id="stat-students" class="text-2xl font-bold text-slate-900">0</h3>
-            </div>
+        <!-- 4 Monochrome KPI Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white p-5 rounded-xl border border-[#e5e5e5]">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">Enrolled Learners</p>
+            <h3 id="stat-students" class="text-2xl font-bold font-mono-num text-[#171717] mt-1.5">0</h3>
           </div>
-          <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200 flex items-center gap-4">
-            <div class="p-3 bg-emerald-100 text-emerald-600 rounded-xl"><i data-lucide="briefcase" class="w-6 h-6"></i></div>
-            <div>
-              <p class="text-xs font-medium text-slate-500 uppercase">Teaching Staff</p>
-              <h3 id="stat-teachers" class="text-2xl font-bold text-slate-900">0</h3>
-            </div>
+          <div class="bg-white p-5 rounded-xl border border-[#e5e5e5]">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">Teaching Staff</p>
+            <h3 id="stat-teachers" class="text-2xl font-bold font-mono-num text-[#171717] mt-1.5">0</h3>
           </div>
-          <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200 flex items-center gap-4">
-            <div class="p-3 bg-sky-100 text-sky-600 rounded-xl"><i data-lucide="file-check-2" class="w-6 h-6"></i></div>
-            <div>
-              <p class="text-xs font-medium text-slate-500 uppercase">AOI Assessments</p>
-              <h3 id="stat-aoi" class="text-2xl font-bold text-slate-900">0</h3>
-            </div>
+          <div class="bg-white p-5 rounded-xl border border-[#e5e5e5]">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">AOI Entries</p>
+            <h3 id="stat-aoi" class="text-2xl font-bold font-mono-num text-[#171717] mt-1.5">0</h3>
           </div>
-          <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200 flex items-center gap-4">
-            <div class="p-3 bg-amber-100 text-amber-600 rounded-xl"><i data-lucide="wallet" class="w-6 h-6"></i></div>
-            <div>
-              <p class="text-xs font-medium text-slate-500 uppercase">Fees Balance (UGX)</p>
-              <h3 id="stat-fees" class="text-xl font-bold text-slate-900">0</h3>
-            </div>
+          <div class="bg-white p-5 rounded-xl border border-[#e5e5e5]">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">Fees Receivable (UGX)</p>
+            <h3 id="stat-fees" class="text-2xl font-bold font-mono-num text-[#171717] mt-1.5">0</h3>
           </div>
         </div>
 
-        <!-- Quick Portal Shortcuts -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-          <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between">
+        <!-- Role Portals Summary Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="bg-white p-5 rounded-xl border border-[#e5e5e5] flex flex-col justify-between">
             <div>
-              <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-3">
-                <i data-lucide="file-check-2" class="w-5 h-5"></i>
-              </div>
-              <h3 class="font-bold text-slate-900">Teacher AOI Marks</h3>
-              <p class="text-sm text-slate-500 mt-1">Record learner competency scores (0.0 – 3.0) after Activities of Integration.</p>
+              <p class="text-[11px] font-mono-num uppercase text-neutral-400">01 / TEACHER PORTAL</p>
+              <h3 class="font-semibold text-sm text-[#171717] mt-1">Activities of Integration Marks</h3>
+              <p class="text-xs text-neutral-500 mt-1.5 leading-relaxed">Record learner scores (0.0 – 3.0) per subject and publish directly to parent reports.</p>
             </div>
-            <button onclick="switchRole('teacher')" class="mt-4 w-full py-2 px-4 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold text-xs transition">
-              Open Teacher Portal →
+            <button onclick="switchRole('teacher')" class="mt-4 w-full py-2 px-3 rounded-lg border border-[#e5e5e5] bg-[#fafaf9] hover:bg-neutral-100 text-[#171717] font-medium text-xs transition text-left flex items-center justify-between">
+              <span>Open Teacher Ledger</span> <span>→</span>
             </button>
           </div>
 
-          <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between">
+          <div class="bg-white p-5 rounded-xl border border-[#e5e5e5] flex flex-col justify-between">
             <div>
-              <div class="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center mb-3">
-                <i data-lucide="book-open-check" class="w-5 h-5"></i>
-              </div>
-              <h3 class="font-bold text-slate-900">Parent Report Updates</h3>
-              <p class="text-sm text-slate-500 mt-1">Check real-time AOI scores, teacher remarks, and school fee balances.</p>
+              <p class="text-[11px] font-mono-num uppercase text-neutral-400">02 / PARENT PORTAL</p>
+              <h3 class="font-semibold text-sm text-[#171717] mt-1">Child Report & Fee Statement</h3>
+              <p class="text-xs text-neutral-500 mt-1.5 leading-relaxed">Inspect child AOI scores, teacher feedback, and verified tuition payment receipts.</p>
             </div>
-            <button onclick="switchRole('parent')" class="mt-4 w-full py-2 px-4 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 font-semibold text-xs transition">
-              Open Parent Portal →
+            <button onclick="switchRole('parent')" class="mt-4 w-full py-2 px-3 rounded-lg border border-[#e5e5e5] bg-[#fafaf9] hover:bg-neutral-100 text-[#171717] font-medium text-xs transition text-left flex items-center justify-between">
+              <span>Open Parent Statement</span> <span>→</span>
             </button>
           </div>
 
-          <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between">
+          <div class="bg-white p-5 rounded-xl border border-[#e5e5e5] flex flex-col justify-between">
             <div>
-              <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-3">
-                <i data-lucide="wallet" class="w-5 h-5"></i>
-              </div>
-              <h3 class="font-bold text-slate-900">Accountant / Bursar Desk</h3>
-              <p class="text-sm text-slate-500 mt-1">Record tuition payments, generate receipts, and monitor arrears.</p>
+              <p class="text-[11px] font-mono-num uppercase text-neutral-400">03 / ACCOUNTANT PORTAL</p>
+              <h3 class="font-semibold text-sm text-[#171717] mt-1">Tuition Payments & Balances</h3>
+              <p class="text-xs text-neutral-500 mt-1.5 leading-relaxed">Post incoming fee payments, issue receipt numbers, and reconcile learner balances.</p>
             </div>
-            <button onclick="switchRole('accountant')" class="mt-4 w-full py-2 px-4 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold text-xs transition">
-              Open Accountant Portal →
+            <button onclick="switchRole('accountant')" class="mt-4 w-full py-2 px-3 rounded-lg border border-[#e5e5e5] bg-[#fafaf9] hover:bg-neutral-100 text-[#171717] font-medium text-xs transition text-left flex items-center justify-between">
+              <span>Open Bursar Ledger</span> <span>→</span>
             </button>
           </div>
         </div>
@@ -276,30 +460,30 @@
 
       <!-- ==================== 2. TEACHER PORTAL: ACTIVITIES OF INTEGRATION ==================== -->
       <section id="tab-aoi" class="tab-content hidden space-y-6">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-4 border-b border-[#e5e5e5]">
           <div>
-            <h2 class="text-2xl font-bold text-slate-900">Activities of Integration (AOI) Marks</h2>
-            <p class="text-sm text-slate-500">Enter learner scores after integration activities. Updates appear immediately in the Parent Report.</p>
+            <h2 class="text-lg font-bold text-[#171717]">Activities of Integration (AOI) Marks</h2>
+            <p class="text-xs text-neutral-500 mt-0.5">Scoped strictly to learners enrolled in <span class="font-semibold text-[#171717] active-school-inline"></span>.</p>
           </div>
-          <span class="px-3 py-1 rounded-full bg-indigo-100 text-indigo-700 text-xs font-semibold w-fit">Competency Scale: 0.0 – 3.0</span>
+          <span class="font-mono-num text-xs px-2.5 py-1 rounded border border-[#e5e5e5] bg-white text-neutral-600 w-fit">Scale: 0.0 – 3.0</span>
         </div>
 
-        <form id="add-aoi-form" class="bg-white p-6 rounded-2xl shadow-xs border border-slate-200 grid grid-cols-1 md:grid-cols-3 gap-4">
+        <form id="add-aoi-form" class="bg-white p-5 rounded-xl border border-[#e5e5e5] grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Select Learner</label>
-            <select id="aoi-student" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none"></select>
+            <label class="block text-xs font-medium text-neutral-600 mb-1">Learner</label>
+            <select id="aoi-student" required class="w-full px-3 py-2 border border-[#e5e5e5] rounded-lg text-xs bg-white focus:outline-none focus:border-neutral-900"></select>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Subject</label>
-            <input type="text" id="aoi-subject" placeholder="e.g. Biology / Mathematics" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            <label class="block text-xs font-medium text-neutral-600 mb-1">Subject</label>
+            <input type="text" id="aoi-subject" placeholder="e.g. Biology" required class="w-full px-3 py-2 border border-[#e5e5e5] rounded-lg text-xs focus:outline-none focus:border-neutral-900" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Activity of Integration Title</label>
-            <input type="text" id="aoi-activity" placeholder="e.g. Local Water Purification Project" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            <label class="block text-xs font-medium text-neutral-600 mb-1">Activity of Integration Title</label>
+            <input type="text" id="aoi-activity" placeholder="e.g. Water Filtration Model" required class="w-full px-3 py-2 border border-[#e5e5e5] rounded-lg text-xs focus:outline-none focus:border-neutral-900" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Term</label>
-            <select id="aoi-term" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+            <label class="block text-xs font-medium text-neutral-600 mb-1">Term</label>
+            <select id="aoi-term" class="w-full px-3 py-2 border border-[#e5e5e5] rounded-lg text-xs bg-white focus:outline-none focus:border-neutral-900">
               <option value="Term 3">Term 3</option>
               <option value="Term 2">Term 2</option>
               <option value="Term 1">Term 1</option>
@@ -307,262 +491,272 @@
           </div>
           <div class="grid grid-cols-2 gap-2">
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Score</label>
-              <input type="number" step="0.1" min="0" max="100" id="aoi-score" placeholder="e.g. 2.7" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+              <label class="block text-xs font-medium text-neutral-600 mb-1">Score</label>
+              <input type="number" step="0.1" min="0" max="100" id="aoi-score" placeholder="2.7" required class="w-full px-3 py-2 border border-[#e5e5e5] rounded-lg text-xs font-mono-num focus:outline-none focus:border-neutral-900" />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Out Of (Max)</label>
-              <input type="number" step="0.5" min="1" id="aoi-max" value="3" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+              <label class="block text-xs font-medium text-neutral-600 mb-1">Max</label>
+              <input type="number" step="0.5" min="1" id="aoi-max" value="3" required class="w-full px-3 py-2 border border-[#e5e5e5] rounded-lg text-xs font-mono-num focus:outline-none focus:border-neutral-900" />
             </div>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Teacher Remark</label>
-            <input type="text" id="aoi-comment" placeholder="e.g. Demonstrates strong problem solving" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            <label class="block text-xs font-medium text-neutral-600 mb-1">Teacher Remark</label>
+            <input type="text" id="aoi-comment" placeholder="e.g. Strong practical application" class="w-full px-3 py-2 border border-[#e5e5e5] rounded-lg text-xs focus:outline-none focus:border-neutral-900" />
           </div>
-          <button type="submit" class="md:col-span-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-xl text-sm transition shadow-xs">
-            + Save AOI Mark & Update Child Report
+          <button type="submit" class="md:col-span-3 bg-[#171717] hover:bg-neutral-800 text-white font-medium py-2.5 rounded-lg text-xs transition">
+            + Record AOI Mark
           </button>
         </form>
 
-        <div class="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-x-auto">
+        <div class="bg-white rounded-xl border border-[#e5e5e5] overflow-x-auto">
           <table class="w-full text-left border-collapse">
             <thead>
-              <tr class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
-                <th class="p-4">Learner</th>
-                <th class="p-4">Class</th>
-                <th class="p-4">Subject & Activity</th>
-                <th class="p-4">Term</th>
-                <th class="p-4">Score</th>
-                <th class="p-4">Remark</th>
-                <th class="p-4 text-right">Action</th>
+              <tr class="bg-[#fafaf9] border-b border-[#e5e5e5] text-[11px] uppercase tracking-wider text-neutral-500">
+                <th class="p-3.5">Learner</th>
+                <th class="p-3.5">Class</th>
+                <th class="p-3.5">Subject & Activity</th>
+                <th class="p-3.5">Term</th>
+                <th class="p-3.5">Score</th>
+                <th class="p-3.5">Remark</th>
+                <th class="p-3.5 text-right">Action</th>
               </tr>
             </thead>
-            <tbody id="aoi-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+            <tbody id="aoi-table-body" class="divide-y divide-[#e5e5e5] text-xs"></tbody>
           </table>
         </div>
       </section>
 
       <!-- ==================== 3. PARENT PORTAL: CHILD REPORT & FEES ==================== -->
       <section id="tab-parent-portal" class="tab-content hidden space-y-6">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-[#e5e5e5]">
           <div>
-            <h2 class="text-2xl font-bold text-slate-900">Parent Portal — Child Report & Fees</h2>
-            <p class="text-sm text-slate-500">Live updates on Activities of Integration, teacher feedback, and school fees balance.</p>
+            <h2 class="text-lg font-bold text-[#171717]">Child Report & Fee Statement</h2>
+            <p class="text-xs text-neutral-500 mt-0.5">Real-time competency updates and bursar balance for <span class="font-semibold text-[#171717] active-school-inline"></span>.</p>
           </div>
           <div class="flex items-center gap-2 no-print">
-            <select id="parent-child-select" onchange="renderParentPortal()" class="px-3.5 py-2 border border-slate-300 rounded-xl text-sm bg-white font-semibold text-slate-800"></select>
-            <button onclick="window.print()" class="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5">
-              <i data-lucide="printer" class="w-4 h-4"></i> Print Report
+            <select id="parent-child-select" onchange="renderParentPortal()" class="px-3 py-1.5 border border-[#e5e5e5] rounded-lg text-xs bg-white font-medium text-[#171717]"></select>
+            <button onclick="window.print()" class="px-3 py-1.5 bg-[#171717] hover:bg-neutral-800 text-white rounded-lg text-xs font-medium flex items-center gap-1.5">
+              <i data-lucide="printer" class="w-3.5 h-3.5"></i> Print
             </button>
           </div>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-          <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200">
-            <p class="text-xs uppercase text-slate-400 font-semibold">Learner Details</p>
-            <h3 id="parent-child-name" class="text-lg font-bold text-slate-900 mt-1">-</h3>
-            <p id="parent-child-class" class="text-sm text-slate-500">-</p>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="bg-white p-5 rounded-xl border border-[#e5e5e5]">
+            <p class="text-[11px] uppercase tracking-wider text-neutral-400 font-semibold">Learner</p>
+            <h3 id="parent-child-name" class="text-base font-bold text-[#171717] mt-1">-</h3>
+            <p id="parent-child-class" class="text-xs text-neutral-500 font-mono-num mt-0.5">-</p>
           </div>
-          <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200">
-            <p class="text-xs uppercase text-slate-400 font-semibold">AOI Average Score</p>
-            <h3 id="parent-aoi-avg" class="text-lg font-bold text-indigo-600 mt-1">0%</h3>
-            <p id="parent-aoi-count" class="text-sm text-slate-500">0 activities recorded</p>
+          <div class="bg-white p-5 rounded-xl border border-[#e5e5e5]">
+            <p class="text-[11px] uppercase tracking-wider text-neutral-400 font-semibold">AOI Average</p>
+            <h3 id="parent-aoi-avg" class="text-base font-bold font-mono-num text-[#171717] mt-1">0.0%</h3>
+            <p id="parent-aoi-count" class="text-xs text-neutral-500 mt-0.5">0 activities</p>
           </div>
-          <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200">
-            <p class="text-xs uppercase text-slate-400 font-semibold">School Fees Balance</p>
-            <h3 id="parent-fees-balance" class="text-lg font-bold text-amber-600 mt-1">UGX 0</h3>
-            <p class="text-sm text-slate-500">Synced with Bursar ledger</p>
+          <div class="bg-white p-5 rounded-xl border border-[#e5e5e5]">
+            <p class="text-[11px] uppercase tracking-wider text-neutral-400 font-semibold">Outstanding Balance</p>
+            <h3 id="parent-fees-balance" class="text-base font-bold font-mono-num text-[#171717] mt-1">UGX 0</h3>
+            <p class="text-xs text-neutral-500 mt-0.5">Verified school ledger</p>
           </div>
         </div>
 
-        <div class="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-x-auto">
-          <div class="p-4 border-b border-slate-100 font-bold text-slate-800 flex items-center justify-between">
-            <span>Activities of Integration Report Updates</span>
-            <span class="text-xs font-normal text-slate-500">New Curriculum Competency Report</span>
+        <div class="bg-white rounded-xl border border-[#e5e5e5] overflow-x-auto">
+          <div class="p-3.5 border-b border-[#e5e5e5] bg-[#fafaf9] text-xs font-semibold text-[#171717]">
+            Activities of Integration Report Ledger
           </div>
           <table class="w-full text-left border-collapse">
             <thead>
-              <tr class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
-                <th class="p-4">Date</th>
-                <th class="p-4">Term</th>
-                <th class="p-4">Subject</th>
-                <th class="p-4">Activity of Integration</th>
-                <th class="p-4">Score</th>
-                <th class="p-4">Teacher Comment</th>
+              <tr class="border-b border-[#e5e5e5] text-[11px] uppercase tracking-wider text-neutral-500">
+                <th class="p-3.5">Date</th>
+                <th class="p-3.5">Term</th>
+                <th class="p-3.5">Subject</th>
+                <th class="p-3.5">Integration Activity</th>
+                <th class="p-3.5">Score</th>
+                <th class="p-3.5">Remark</th>
               </tr>
             </thead>
-            <tbody id="parent-aoi-body" class="divide-y divide-slate-100 text-sm"></tbody>
+            <tbody id="parent-aoi-body" class="divide-y divide-[#e5e5e5] text-xs"></tbody>
           </table>
         </div>
 
-        <div class="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-x-auto">
-          <div class="p-4 border-b border-slate-100 font-bold text-slate-800">Verified Fee Payment Receipts</div>
+        <div class="bg-white rounded-xl border border-[#e5e5e5] overflow-x-auto">
+          <div class="p-3.5 border-b border-[#e5e5e5] bg-[#fafaf9] text-xs font-semibold text-[#171717]">
+            Fee Payment Receipts
+          </div>
           <table class="w-full text-left border-collapse">
             <thead>
-              <tr class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
-                <th class="p-4">Receipt No</th>
-                <th class="p-4">Date</th>
-                <th class="p-4">Method</th>
-                <th class="p-4">Amount Paid (UGX)</th>
+              <tr class="border-b border-[#e5e5e5] text-[11px] uppercase tracking-wider text-neutral-500">
+                <th class="p-3.5">Receipt No</th>
+                <th class="p-3.5">Date</th>
+                <th class="p-3.5">Channel</th>
+                <th class="p-3.5 text-right">Amount Paid (UGX)</th>
               </tr>
             </thead>
-            <tbody id="parent-payments-body" class="divide-y divide-slate-100 text-sm"></tbody>
+            <tbody id="parent-payments-body" class="divide-y divide-[#e5e5e5] text-xs"></tbody>
           </table>
         </div>
       </section>
 
       <!-- ==================== 4. ACCOUNTANT PORTAL: FEES & BALANCES ==================== -->
       <section id="tab-accountant" class="tab-content hidden space-y-6">
-        <div>
-          <h2 class="text-2xl font-bold text-slate-900">Accountant / Bursar — Fees & Balances</h2>
-          <p class="text-sm text-slate-500">Record tuition payments and automatically deduct from the learner's outstanding balance.</p>
+        <div class="pb-4 border-b border-[#e5e5e5]">
+          <h2 class="text-lg font-bold text-[#171717]">Fees & Balances Ledger</h2>
+          <p class="text-xs text-neutral-500 mt-0.5">Post tuition payments and reconcile learner balances for <span class="font-semibold text-[#171717] active-school-inline"></span>.</p>
         </div>
 
-        <form id="record-payment-form" class="bg-white p-6 rounded-2xl shadow-xs border border-slate-200 grid grid-cols-1 md:grid-cols-4 gap-4">
+        <form id="record-payment-form" class="bg-white p-5 rounded-xl border border-[#e5e5e5] grid grid-cols-1 md:grid-cols-4 gap-4">
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Learner</label>
-            <select id="pay-student" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none"></select>
+            <label class="block text-xs font-medium text-neutral-600 mb-1">Learner</label>
+            <select id="pay-student" required class="w-full px-3 py-2 border border-[#e5e5e5] rounded-lg text-xs bg-white focus:outline-none focus:border-neutral-900"></select>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Amount Paid (UGX)</label>
-            <input type="number" step="100" min="100" id="pay-amount" placeholder="e.g. 250000" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+            <label class="block text-xs font-medium text-neutral-600 mb-1">Amount Paid (UGX)</label>
+            <input type="number" step="100" min="100" id="pay-amount" placeholder="250000" required class="w-full px-3 py-2 border border-[#e5e5e5] rounded-lg text-xs font-mono-num focus:outline-none focus:border-neutral-900" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Payment Channel</label>
-            <select id="pay-method" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+            <label class="block text-xs font-medium text-neutral-600 mb-1">Channel</label>
+            <select id="pay-method" class="w-full px-3 py-2 border border-[#e5e5e5] rounded-lg text-xs bg-white focus:outline-none focus:border-neutral-900">
               <option value="SchoolPay / Mobile Money">SchoolPay / Mobile Money</option>
-              <option value="Bank Deposit (Stanbic)">Bank Deposit (Stanbic)</option>
+              <option value="Bank Deposit">Bank Deposit</option>
               <option value="Cash at Bursar">Cash at Bursar</option>
             </select>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Receipt / Ref No</label>
-            <input type="text" id="pay-receipt" placeholder="e.g. RCP-2026-089" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+            <label class="block text-xs font-medium text-neutral-600 mb-1">Receipt No</label>
+            <input type="text" id="pay-receipt" placeholder="RCP-2026-099" required class="w-full px-3 py-2 border border-[#e5e5e5] rounded-lg text-xs font-mono-num focus:outline-none focus:border-neutral-900" />
           </div>
-          <button type="submit" class="md:col-span-4 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-xl text-sm transition shadow-xs">
-            + Post Fee Payment & Update Learner Balance
+          <button type="submit" class="md:col-span-4 bg-[#171717] hover:bg-neutral-800 text-white font-medium py-2.5 rounded-lg text-xs transition">
+            + Post Payment & Deduct Balance
           </button>
         </form>
 
-        <div class="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-x-auto">
-          <div class="p-4 border-b border-slate-100 font-bold text-slate-800">Learner Fee Balances Ledger</div>
+        <div class="bg-white rounded-xl border border-[#e5e5e5] overflow-x-auto">
+          <div class="p-3.5 border-b border-[#e5e5e5] bg-[#fafaf9] text-xs font-semibold text-[#171717]">Learner Fee Balances</div>
           <table class="w-full text-left border-collapse">
             <thead>
-              <tr class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
-                <th class="p-4">Adm No</th>
-                <th class="p-4">Learner Name</th>
-                <th class="p-4">Class</th>
-                <th class="p-4">Guardian Contact</th>
-                <th class="p-4">Outstanding Balance</th>
+              <tr class="border-b border-[#e5e5e5] text-[11px] uppercase tracking-wider text-neutral-500">
+                <th class="p-3.5">Adm No</th>
+                <th class="p-3.5">Learner</th>
+                <th class="p-3.5">Class</th>
+                <th class="p-3.5">Guardian</th>
+                <th class="p-3.5 text-right">Balance (UGX)</th>
               </tr>
             </thead>
-            <tbody id="accountant-balances-body" class="divide-y divide-slate-100 text-sm"></tbody>
+            <tbody id="accountant-balances-body" class="divide-y divide-[#e5e5e5] text-xs"></tbody>
           </table>
         </div>
 
-        <div class="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-x-auto">
-          <div class="p-4 border-b border-slate-100 font-bold text-slate-800">Recent Fee Receipts</div>
+        <div class="bg-white rounded-xl border border-[#e5e5e5] overflow-x-auto">
+          <div class="p-3.5 border-b border-[#e5e5e5] bg-[#fafaf9] text-xs font-semibold text-[#171717]">Posted Receipts</div>
           <table class="w-full text-left border-collapse">
             <thead>
-              <tr class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
-                <th class="p-4">Receipt No</th>
-                <th class="p-4">Learner</th>
-                <th class="p-4">Method</th>
-                <th class="p-4">Amount Paid</th>
-                <th class="p-4">Date</th>
+              <tr class="border-b border-[#e5e5e5] text-[11px] uppercase tracking-wider text-neutral-500">
+                <th class="p-3.5">Receipt No</th>
+                <th class="p-3.5">Learner</th>
+                <th class="p-3.5">Channel</th>
+                <th class="p-3.5">Date</th>
+                <th class="p-3.5 text-right">Amount Paid (UGX)</th>
               </tr>
             </thead>
-            <tbody id="accountant-payments-body" class="divide-y divide-slate-100 text-sm"></tbody>
+            <tbody id="accountant-payments-body" class="divide-y divide-[#e5e5e5] text-xs"></tbody>
           </table>
         </div>
       </section>
 
-      <!-- ==================== 5. STUDENTS DIRECTORY (ADMIN) ==================== -->
+      <!-- ==================== 5. LEARNERS DIRECTORY (ADMIN) ==================== -->
       <section id="tab-students" class="tab-content hidden space-y-6">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <h2 class="text-2xl font-bold text-slate-900">Learners Directory</h2>
-          <input type="text" id="student-search" onkeyup="renderStudents()" placeholder="Search name or admission no..."
-            class="px-4 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none bg-white" />
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#e5e5e5]">
+          <div>
+            <h2 class="text-lg font-bold text-[#171717]">Learners Directory</h2>
+            <p class="text-xs text-neutral-500 mt-0.5">Enroll learners into <span class="font-semibold text-[#171717] active-school-inline"></span>.</p>
+          </div>
+          <input type="text" id="student-search" onkeyup="renderStudents()" placeholder="Filter by name or adm no..."
+            class="px-3.5 py-2 rounded-lg border border-[#e5e5e5] text-xs focus:outline-none focus:border-neutral-900 bg-white" />
         </div>
 
-        <form id="add-student-form" class="bg-white p-6 rounded-2xl shadow-xs border border-slate-200 grid grid-cols-1 md:grid-cols-3 gap-4">
-          <input type="text" id="stu-adm" placeholder="Admission No (e.g. SJS-2026-015)" required class="px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm" />
-          <input type="text" id="stu-name" placeholder="Learner Full Name" required class="px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm" />
-          <input type="text" id="stu-class" placeholder="Class (e.g. S.3 East)" required class="px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm" />
-          <input type="text" id="stu-guardian" placeholder="Parent / Guardian Name" class="px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm" />
-          <input type="text" id="stu-phone" placeholder="Guardian Phone (+256...)" class="px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm" />
-          <input type="number" step="100" id="stu-fees" placeholder="Initial Fees Balance (UGX)" class="px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm" />
-          <button type="submit" class="md:col-span-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-xl text-sm transition">
-            + Register Learner
+        <form id="add-student-form" class="bg-white p-5 rounded-xl border border-[#e5e5e5] grid grid-cols-1 md:grid-cols-3 gap-3.5">
+          <input type="text" id="stu-adm" placeholder="Admission No (e.g. ADM-001)" required class="px-3 py-2 border border-[#e5e5e5] rounded-lg text-xs font-mono-num" />
+          <input type="text" id="stu-name" placeholder="Learner Full Name" required class="px-3 py-2 border border-[#e5e5e5] rounded-lg text-xs" />
+          <input type="text" id="stu-class" placeholder="Class (e.g. S.3 East)" required class="px-3 py-2 border border-[#e5e5e5] rounded-lg text-xs" />
+          <input type="text" id="stu-guardian" placeholder="Parent / Guardian Name" class="px-3 py-2 border border-[#e5e5e5] rounded-lg text-xs" />
+          <input type="text" id="stu-phone" placeholder="Guardian Phone" class="px-3 py-2 border border-[#e5e5e5] rounded-lg text-xs font-mono-num" />
+          <input type="number" step="100" id="stu-fees" placeholder="Opening Fees Balance (UGX)" class="px-3 py-2 border border-[#e5e5e5] rounded-lg text-xs font-mono-num" />
+          <button type="submit" class="md:col-span-3 bg-[#171717] hover:bg-neutral-800 text-white font-medium py-2.5 rounded-lg text-xs transition">
+            + Enroll Learner
           </button>
         </form>
 
-        <div class="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-x-auto">
+        <div class="bg-white rounded-xl border border-[#e5e5e5] overflow-x-auto">
           <table class="w-full text-left border-collapse">
             <thead>
-              <tr class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
-                <th class="p-4">Adm No</th>
-                <th class="p-4">Full Name</th>
-                <th class="p-4">Class</th>
-                <th class="p-4">Parent / Guardian</th>
-                <th class="p-4">Fees Balance</th>
-                <th class="p-4 text-right">Actions</th>
+              <tr class="bg-[#fafaf9] border-b border-[#e5e5e5] text-[11px] uppercase tracking-wider text-neutral-500">
+                <th class="p-3.5">Adm No</th>
+                <th class="p-3.5">Learner Name</th>
+                <th class="p-3.5">Class</th>
+                <th class="p-3.5">Guardian</th>
+                <th class="p-3.5 text-right">Fees Balance</th>
+                <th class="p-3.5 text-right">Action</th>
               </tr>
             </thead>
-            <tbody id="students-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+            <tbody id="students-table-body" class="divide-y divide-[#e5e5e5] text-xs"></tbody>
           </table>
         </div>
       </section>
 
       <!-- ==================== 6. TEACHING STAFF (ADMIN) ==================== -->
       <section id="tab-teachers" class="tab-content hidden space-y-6">
-        <h2 class="text-2xl font-bold text-slate-900">Teaching Staff</h2>
+        <div class="pb-4 border-b border-[#e5e5e5]">
+          <h2 class="text-lg font-bold text-[#171717]">Teaching Staff</h2>
+          <p class="text-xs text-neutral-500 mt-0.5">Staff assigned to <span class="font-semibold text-[#171717] active-school-inline"></span>.</p>
+        </div>
 
-        <form id="add-teacher-form" class="bg-white p-6 rounded-2xl shadow-xs border border-slate-200 grid grid-cols-1 md:grid-cols-4 gap-4">
-          <input type="text" id="tch-name" placeholder="Teacher Name" required class="px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm" />
-          <input type="text" id="tch-subject" placeholder="Main Subject" required class="px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm" />
-          <input type="text" id="tch-phone" placeholder="Phone Number" class="px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm" />
-          <input type="email" id="tch-email" placeholder="Email Address" class="px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm" />
-          <button type="submit" class="md:col-span-4 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-xl text-sm transition">
+        <form id="add-teacher-form" class="bg-white p-5 rounded-xl border border-[#e5e5e5] grid grid-cols-1 md:grid-cols-4 gap-3.5">
+          <input type="text" id="tch-name" placeholder="Teacher Name" required class="px-3 py-2 border border-[#e5e5e5] rounded-lg text-xs" />
+          <input type="text" id="tch-subject" placeholder="Subject" required class="px-3 py-2 border border-[#e5e5e5] rounded-lg text-xs" />
+          <input type="text" id="tch-phone" placeholder="Phone" class="px-3 py-2 border border-[#e5e5e5] rounded-lg text-xs font-mono-num" />
+          <input type="email" id="tch-email" placeholder="Email" class="px-3 py-2 border border-[#e5e5e5] rounded-lg text-xs" />
+          <button type="submit" class="md:col-span-4 bg-[#171717] hover:bg-neutral-800 text-white font-medium py-2.5 rounded-lg text-xs transition">
             + Add Teacher
           </button>
         </form>
 
-        <div class="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-x-auto">
+        <div class="bg-white rounded-xl border border-[#e5e5e5] overflow-x-auto">
           <table class="w-full text-left border-collapse">
             <thead>
-              <tr class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
-                <th class="p-4">Name</th>
-                <th class="p-4">Subject</th>
-                <th class="p-4">Phone</th>
-                <th class="p-4">Email</th>
-                <th class="p-4 text-right">Actions</th>
+              <tr class="bg-[#fafaf9] border-b border-[#e5e5e5] text-[11px] uppercase tracking-wider text-neutral-500">
+                <th class="p-3.5">Name</th>
+                <th class="p-3.5">Subject</th>
+                <th class="p-3.5">Phone</th>
+                <th class="p-3.5">Email</th>
+                <th class="p-3.5 text-right">Action</th>
               </tr>
             </thead>
-            <tbody id="teachers-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+            <tbody id="teachers-table-body" class="divide-y divide-[#e5e5e5] text-xs"></tbody>
           </table>
         </div>
       </section>
 
       <!-- ==================== 7. DAILY ATTENDANCE ==================== -->
       <section id="tab-attendance" class="tab-content hidden space-y-6">
-        <div class="flex items-center justify-between">
-          <h2 class="text-2xl font-bold text-slate-900">Daily Attendance Roll Call</h2>
-          <input type="date" id="attendance-date" onchange="loadAttendance()" class="px-3.5 py-2 border border-slate-300 rounded-xl text-sm bg-white font-medium" />
+        <div class="flex items-center justify-between pb-4 border-b border-[#e5e5e5]">
+          <div>
+            <h2 class="text-lg font-bold text-[#171717]">Daily Attendance</h2>
+            <p class="text-xs text-neutral-500 mt-0.5">Roll call for <span class="font-semibold text-[#171717] active-school-inline"></span>.</p>
+          </div>
+          <input type="date" id="attendance-date" onchange="loadAttendance()" class="px-3 py-1.5 border border-[#e5e5e5] rounded-lg text-xs bg-white font-mono-num" />
         </div>
 
-        <div class="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-x-auto">
+        <div class="bg-white rounded-xl border border-[#e5e5e5] overflow-x-auto">
           <table class="w-full text-left border-collapse">
             <thead>
-              <tr class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
-                <th class="p-4">Adm No</th>
-                <th class="p-4">Learner Name</th>
-                <th class="p-4">Class</th>
-                <th class="p-4">Status</th>
-                <th class="p-4 text-right">Mark Roll Call</th>
+              <tr class="bg-[#fafaf9] border-b border-[#e5e5e5] text-[11px] uppercase tracking-wider text-neutral-500">
+                <th class="p-3.5">Adm No</th>
+                <th class="p-3.5">Learner Name</th>
+                <th class="p-3.5">Class</th>
+                <th class="p-3.5">Status</th>
+                <th class="p-3.5 text-right">Mark Roll Call</th>
               </tr>
             </thead>
-            <tbody id="attendance-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+            <tbody id="attendance-table-body" class="divide-y divide-[#e5e5e5] text-xs"></tbody>
           </table>
         </div>
       </section>
@@ -570,67 +764,88 @@
     </main>
   </div>
 
-  <!-- ==================== INTERACTIVE DEMO ENGINE ==================== -->
+  <!-- ==================== MULTI-TENANT ENGINE ==================== -->
   <script>
-    // Preloaded Realistic Ugandan Secondary School Sample Data
+    let activeSchoolId = 'sch-101';
     let currentRole = 'admin';
     let pendingDeleteCallback = null;
 
-    const roleProfiles = {
-      admin: { name: 'Mr. Mukasa Livingstone', email: 'headteacher@stjudesmatugga.ac.ug', label: 'Admin Portal' },
-      teacher: { name: 'Ms. Namukasa Sarah', email: 's.namukasa@stjudesmatugga.ac.ug', label: 'Teacher Portal' },
-      parent: { name: 'Mr. Kato Emmanuel', email: 'ekato.parent@gmail.com', label: 'Parent Portal' },
-      accountant: { name: 'Mrs. Nalwoga Prossy', email: 'bursar@stjudesmatugga.ac.ug', label: 'Accountant Portal' }
+    // Isolated Multi-Tenant Data Store (Keyed strictly by school.id)
+    const schoolsStore = {
+      'sch-101': {
+        id: 'sch-101',
+        code: 'SCH-101',
+        name: 'St. Jude Secondary School',
+        location: 'Matugga',
+        profiles: {
+          admin: { name: 'Mr. Mukasa Livingstone', email: 'admin@stjudesmatugga.ac.ug', label: 'Admin Workspace' },
+          teacher: { name: 'Ms. Namukasa Sarah', email: 's.namukasa@stjudesmatugga.ac.ug', label: 'Teacher Workspace' },
+          parent: { name: 'Mr. Kato Emmanuel', email: 'ekato.parent@gmail.com', label: 'Parent Workspace' },
+          accountant: { name: 'Mrs. Nalwoga Prossy', email: 'bursar@stjudesmatugga.ac.ug', label: 'Accountant Workspace' }
+        },
+        students: [
+          { id: 'stu-101-1', admission_no: 'SJS-001', full_name: 'Kato Brian Wasswa', grade_class: 'S.3 East', guardian_name: 'Mr. Kato Emmanuel', guardian_phone: '+256 772 410 982', fees_balance: 180000 },
+          { id: 'stu-101-2', admission_no: 'SJS-002', full_name: 'Nambi Esther Grace', grade_class: 'S.3 East', guardian_name: 'Mrs. Nambi Ruth', guardian_phone: '+256 701 884 210', fees_balance: 0 },
+          { id: 'stu-101-3', admission_no: 'SJS-003', full_name: 'Ssemakula David', grade_class: 'S.4 North', guardian_name: 'Mr. Ssemakula John', guardian_phone: '+256 782 553 190', fees_balance: 420000 }
+        ],
+        teachers: [
+          { id: 'tch-101-1', full_name: 'Ms. Namukasa Sarah', subject: 'Biology & Chemistry', phone: '+256 772 901 112', email: 's.namukasa@stjudesmatugga.ac.ug' },
+          { id: 'tch-101-2', full_name: 'Mr. Ochieng Patrick', subject: 'Mathematics', phone: '+256 704 221 890', email: 'p.ochieng@stjudesmatugga.ac.ug' }
+        ],
+        aoi: [
+          { id: 'aoi-101-1', student_id: 'stu-101-1', subject: 'Biology', activity_title: 'Community Water Sanitation Model', term: 'Term 3', score: 2.8, max_score: 3, teacher_comment: 'Strong practical assembly.', created_at: '2026-11-26' },
+          { id: 'aoi-101-2', student_id: 'stu-101-1', subject: 'Mathematics', activity_title: 'Household Solar Energy Budget', term: 'Term 3', score: 2.5, max_score: 3, teacher_comment: 'Accurate cost ratios.', created_at: '2026-11-28' },
+          { id: 'aoi-101-3', student_id: 'stu-101-2', subject: 'Chemistry', activity_title: 'Saponification & Local Soap Production', term: 'Term 3', score: 2.9, max_score: 3, teacher_comment: 'Exemplary lab report.', created_at: '2026-11-29' }
+        ],
+        payments: [
+          { id: 'pay-101-1', student_id: 'stu-101-1', receipt_no: 'SJS-RCP-041', amount_paid: 450000, payment_method: 'SchoolPay / Mobile Money', created_at: '2026-11-12' },
+          { id: 'pay-101-2', student_id: 'stu-101-2', receipt_no: 'SJS-RCP-042', amount_paid: 630000, payment_method: 'Bank Deposit', created_at: '2026-11-15' }
+        ],
+        attendance: {}
+      },
+      'sch-202': {
+        id: 'sch-202',
+        code: 'SCH-202',
+        name: 'Hillside High Academy',
+        location: 'Entebbe',
+        profiles: {
+          admin: { name: 'Dr. Kyagulanyi Peter', email: 'principal@hillsideacademy.ac.ug', label: 'Admin Workspace' },
+          teacher: { name: 'Mr. Tumusiime Dan', email: 'd.tumusiime@hillsideacademy.ac.ug', label: 'Teacher Workspace' },
+          parent: { name: 'Mrs. Akello Florence', email: 'f.akello@yahoo.com', label: 'Parent Workspace' },
+          accountant: { name: 'Mr. Byaruhanga Sam', email: 'accounts@hillsideacademy.ac.ug', label: 'Accountant Workspace' }
+        },
+        students: [
+          { id: 'stu-202-1', admission_no: 'HHA-101', full_name: 'Okello Jonathan', grade_class: 'S.2 Blue', guardian_name: 'Mrs. Akello Florence', guardian_phone: '+256 775 112 309', fees_balance: 250000 },
+          { id: 'stu-202-2', admission_no: 'HHA-102', full_name: 'Nakato Immaculate', grade_class: 'S.1 White', guardian_name: 'Mr. Lutalo Moses', guardian_phone: '+256 703 991 440', fees_balance: 50000 }
+        ],
+        teachers: [
+          { id: 'tch-202-1', full_name: 'Mr. Tumusiime Dan', subject: 'Physics & ICT', phone: '+256 780 331 200', email: 'd.tumusiime@hillsideacademy.ac.ug' }
+        ],
+        aoi: [
+          { id: 'aoi-202-1', student_id: 'stu-202-1', subject: 'Physics', activity_title: 'Simple Electric Circuit & Wiring Prototype', term: 'Term 3', score: 2.7, max_score: 3, teacher_comment: 'Safe and neat wiring layout.', created_at: '2026-11-27' }
+        ],
+        payments: [
+          { id: 'pay-202-1', student_id: 'stu-202-1', receipt_no: 'HHA-RCP-018', amount_paid: 500000, payment_method: 'Bank Deposit', created_at: '2026-11-18' }
+        ],
+        attendance: {}
+      }
     };
 
-    let studentsList = [
-      { id: 'stu-1', admission_no: 'SJS-001', full_name: 'Kato Brian Wasswa', grade_class: 'S.3 East', guardian_name: 'Mr. Kato Emmanuel', guardian_phone: '+256 772 410 982', fees_balance: 180000 },
-      { id: 'stu-2', admission_no: 'SJS-002', full_name: 'Nambi Esther Grace', grade_class: 'S.3 East', guardian_name: 'Mrs. Nambi Ruth', guardian_phone: '+256 701 884 210', fees_balance: 0 },
-      { id: 'stu-3', admission_no: 'SJS-003', full_name: 'Ssemakula David', grade_class: 'S.4 North', guardian_name: 'Mr. Ssemakula John', guardian_phone: '+256 782 553 190', fees_balance: 420000 },
-      { id: 'stu-4', admission_no: 'SJS-004', full_name: 'Apio Patricia Joy', grade_class: 'S.2 West', guardian_name: 'Dr. Okello Peter', guardian_phone: '+256 752 331 704', fees_balance: 95000 },
-      { id: 'stu-5', admission_no: 'SJS-005', full_name: 'Mugisha Ronald', grade_class: 'S.4 North', guardian_name: 'Mrs. Mugisha Peace', guardian_phone: '+256 774 619 302', fees_balance: 310000 }
-    ];
+    function getActiveSchool() {
+      return schoolsStore[activeSchoolId];
+    }
 
-    let teachersList = [
-      { id: 'tch-1', full_name: 'Ms. Namukasa Sarah', subject: 'Biology & Chemistry', phone: '+256 772 901 112', email: 's.namukasa@stjudesmatugga.ac.ug' },
-      { id: 'tch-2', full_name: 'Mr. Ochieng Patrick', subject: 'Mathematics', phone: '+256 704 221 890', email: 'p.ochieng@stjudesmatugga.ac.ug' },
-      { id: 'tch-3', full_name: 'Mrs. Babirye Juliet', subject: 'English & Literature', phone: '+256 781 440 519', email: 'j.babirye@stjudesmatugga.ac.ug' }
-    ];
-
-    let aoiList = [
-      { id: 'aoi-1', student_id: 'stu-1', subject: 'Biology', activity_title: 'Community Water Sanitation & Filtration Model', term: 'Term 3', score: 2.8, max_score: 3, teacher_comment: 'Excellent practical demonstration and teamwork.', created_at: '2026-11-26' },
-      { id: 'aoi-2', student_id: 'stu-1', subject: 'Mathematics', activity_title: 'Household Solar Energy Cost-Benefit Budget', term: 'Term 3', score: 2.5, max_score: 3, teacher_comment: 'Accurate calculations; improve graph labeling.', created_at: '2026-11-28' },
-      { id: 'aoi-3', student_id: 'stu-2', subject: 'Chemistry', activity_title: 'Local Soap Making Using Wood Ash & Vegetable Oil', term: 'Term 3', score: 2.9, max_score: 3, teacher_comment: 'Outstanding mastery of saponification steps.', created_at: '2026-11-29' },
-      { id: 'aoi-4', student_id: 'stu-3', subject: 'Geography', activity_title: 'Matugga Urban Drainage & Wetland Conservation Survey', term: 'Term 3', score: 2.4, max_score: 3, teacher_comment: 'Good field observations and map sketch.', created_at: '2026-11-30' }
-    ];
-
-    let paymentsList = [
-      { id: 'pay-1', student_id: 'stu-1', receipt_no: 'RCP-2026-041', amount_paid: 450000, payment_method: 'SchoolPay / Mobile Money', created_at: '2026-11-12' },
-      { id: 'pay-2', student_id: 'stu-2', receipt_no: 'RCP-2026-042', amount_paid: 630000, payment_method: 'Bank Deposit (Stanbic)', created_at: '2026-11-15' },
-      { id: 'pay-3', student_id: 'stu-3', receipt_no: 'RCP-2026-043', amount_paid: 210000, payment_method: 'Cash at Bursar', created_at: '2026-11-24' }
-    ];
-
-    let attendanceStore = {};
-
-    // Initialize UI
     document.getElementById('attendance-date').valueAsDate = new Date();
-    const todayStr = document.getElementById('attendance-date').value;
-    attendanceStore[todayStr] = {
-      'stu-1': 'Present',
-      'stu-2': 'Present',
-      'stu-3': 'Late',
-      'stu-4': 'Present',
-      'stu-5': 'Absent'
-    };
 
     function showToast(message) {
       const box = document.getElementById('toast-box');
       document.getElementById('toast-message').textContent = message;
       box.classList.remove('hidden');
       clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => box.classList.add('hidden'), 3200);
+      window._toastTimer = setTimeout(() => box.classList.add('hidden'), 3000);
     }
 
+    // Confirm Modal
     function openConfirmModal(text, onConfirm) {
       document.getElementById('confirm-text').textContent = text;
       pendingDeleteCallback = onConfirm;
@@ -647,40 +862,160 @@
       closeConfirmModal();
     });
 
-    function openAuthPreview() {
-      document.getElementById('modal-role-select').value = currentRole;
-      document.getElementById('auth-modal').classList.remove('hidden');
+    // SQL Schema Modal
+    function openSqlModal() {
+      document.getElementById('sql-modal').classList.remove('hidden');
+      lucide.createIcons();
     }
 
-    function closeAuthPreview() {
-      document.getElementById('auth-modal').classList.add('hidden');
+    function closeSqlModal() {
+      document.getElementById('sql-modal').classList.add('hidden');
     }
 
-    function handleDemoLogin(e) {
+    function copySqlSchema() {
+      const text = document.getElementById('sql-schema-code').innerText;
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+      showToast('Supabase Multi-Tenant SQL copied to clipboard');
+    }
+
+    // School Onboarding / Login Modal
+    function openSchoolOnboardingModal(tab = 'register') {
+      populateSchoolSelectors();
+      setOnboardingTab(tab);
+      document.getElementById('onboarding-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeSchoolOnboardingModal() {
+      document.getElementById('onboarding-modal').classList.add('hidden');
+    }
+
+    function setOnboardingTab(tab) {
+      const isReg = tab === 'register';
+      document.getElementById('register-school-form').classList.toggle('hidden', !isReg);
+      document.getElementById('login-school-form').classList.toggle('hidden', isReg);
+
+      document.getElementById('modal-tab-register').className = isReg
+        ? 'pb-2.5 px-3 text-xs font-semibold border-b-2 border-[#171717] text-[#171717]'
+        : 'pb-2.5 px-3 text-xs font-semibold border-b-2 border-transparent text-neutral-500 hover:text-[#171717]';
+
+      document.getElementById('modal-tab-login').className = !isReg
+        ? 'pb-2.5 px-3 text-xs font-semibold border-b-2 border-[#171717] text-[#171717]'
+        : 'pb-2.5 px-3 text-xs font-semibold border-b-2 border-transparent text-neutral-500 hover:text-[#171717]';
+    }
+
+    // Create Brand New Isolated School Workspace
+    function handleCreateSchool(e) {
       e.preventDefault();
-      const selectedRole = document.getElementById('modal-role-select').value;
-      closeAuthPreview();
-      switchRole(selectedRole);
-      showToast(`Signed in as ${roleProfiles[selectedRole].label}`);
+      const name = document.getElementById('new-school-name').value.trim();
+      const rawCode = document.getElementById('new-school-code').value.trim().toUpperCase();
+      const location = document.getElementById('new-school-location').value.trim() || 'Uganda';
+      const adminName = document.getElementById('new-school-admin').value.trim();
+      const adminEmail = document.getElementById('new-school-email').value.trim();
+
+      const slugId = rawCode.toLowerCase().replace(/[^a-z0-9]+/g, '-') || ('sch-' + Date.now());
+      if (schoolsStore[slugId]) {
+        showToast('A school with this code already exists.');
+        return;
+      }
+
+      schoolsStore[slugId] = {
+        id: slugId,
+        code: rawCode,
+        name: name,
+        location: location,
+        profiles: {
+          admin: { name: adminName, email: adminEmail, label: 'Admin Workspace' },
+          teacher: { name: `Staff Teacher (${rawCode})`, email: `teacher@${slugId}.ac.ug`, label: 'Teacher Workspace' },
+          parent: { name: `Parent Guardian (${rawCode})`, email: `parent@${slugId}.ac.ug`, label: 'Parent Workspace' },
+          accountant: { name: `School Bursar (${rawCode})`, email: `bursar@${slugId}.ac.ug`, label: 'Accountant Workspace' }
+        },
+        students: [],
+        teachers: [],
+        aoi: [],
+        payments: [],
+        attendance: {}
+      };
+
+      e.target.reset();
+      closeSchoolOnboardingModal();
+      switchSchool(slugId);
+      switchRole('admin');
+      showToast(`Workspace created for ${name} (${rawCode})`);
     }
 
-    // Role Switcher
-    function switchRole(role) {
-      currentRole = role;
-      const profile = roleProfiles[role];
+    function handleExistingSchoolLogin(e) {
+      e.preventDefault();
+      const chosenSchoolId = document.getElementById('login-school-select').value;
+      const chosenRole = document.getElementById('login-role-select').value;
+      closeSchoolOnboardingModal();
+      switchSchool(chosenSchoolId);
+      switchRole(chosenRole);
+      showToast(`Signed into ${schoolsStore[chosenSchoolId].name}`);
+    }
 
+    function populateSchoolSelectors() {
+      const allSchools = Object.values(schoolsStore);
+      const optionsHtml = allSchools.map(sch =>
+        `<option value="${sch.id}">${sch.name} — ${sch.code}</option>`
+      ).join('');
+
+      const globalSwitcher = document.getElementById('global-school-switcher');
+      globalSwitcher.innerHTML = optionsHtml;
+      globalSwitcher.value = activeSchoolId;
+
+      const loginSelect = document.getElementById('login-school-select');
+      if (loginSelect) {
+        loginSelect.innerHTML = optionsHtml;
+        loginSelect.value = activeSchoolId;
+      }
+    }
+
+    function switchSchool(schoolId) {
+      if (!schoolsStore[schoolId]) return;
+      activeSchoolId = schoolId;
+      populateSchoolSelectors();
+      syncRoleHeader();
+      refreshAllViews();
+    }
+
+    function syncRoleHeader() {
+      const school = getActiveSchool();
+      const profile = school.profiles[currentRole];
+
+      document.getElementById('sidebar-school-code').textContent = school.code;
+      document.getElementById('sidebar-school-name').textContent = school.name;
+      document.getElementById('sidebar-role-badge').textContent = profile.label;
       document.getElementById('active-user-name').textContent = profile.name;
       document.getElementById('active-user-email').textContent = profile.email;
-      document.getElementById('sidebar-role-badge').textContent = profile.label;
+
+      document.getElementById('header-school-name').textContent = school.name;
+      document.getElementById('header-school-code').textContent = school.code;
+      document.getElementById('header-tenant-id').textContent = school.id;
+      document.getElementById('dashboard-subtitle').textContent = `Isolated Tenant Workspace · ${school.location} · Academic Year 2026`;
+
+      document.querySelectorAll('.active-school-inline').forEach(el => {
+        el.textContent = `${school.name} (${school.code})`;
+      });
+    }
+
+    function switchRole(role) {
+      currentRole = role;
+      syncRoleHeader();
 
       document.querySelectorAll('.role-pill').forEach(btn => {
-        btn.classList.remove('bg-indigo-600', 'text-white', 'shadow-sm');
-        btn.classList.add('bg-indigo-900/80', 'text-indigo-200');
+        btn.classList.remove('bg-[#171717]', 'text-white');
+        btn.classList.add('bg-white', 'border', 'border-[#e5e5e5]', 'text-neutral-600');
       });
       const activePill = document.getElementById(`role-pill-${role}`);
       if (activePill) {
-        activePill.classList.add('bg-indigo-600', 'text-white', 'shadow-sm');
-        activePill.classList.remove('bg-indigo-900/80', 'text-indigo-200');
+        activePill.classList.add('bg-[#171717]', 'text-white');
+        activePill.classList.remove('bg-white', 'border', 'border-[#e5e5e5]', 'text-neutral-600');
       }
 
       document.querySelectorAll('#nav-menu .nav-btn').forEach(btn => {
@@ -699,13 +1034,13 @@
       document.getElementById(`tab-${tabName}`).classList.remove('hidden');
 
       document.querySelectorAll('.nav-btn').forEach(btn => {
-        btn.classList.remove('bg-indigo-600', 'text-white');
-        btn.classList.add('text-slate-300');
+        btn.classList.remove('bg-[#171717]', 'text-white');
+        btn.classList.add('text-neutral-600');
       });
       const activeBtn = document.getElementById(`nav-${tabName}`);
       if (activeBtn) {
-        activeBtn.classList.add('bg-indigo-600', 'text-white');
-        activeBtn.classList.remove('text-slate-300');
+        activeBtn.classList.add('bg-[#171717]', 'text-white');
+        activeBtn.classList.remove('text-neutral-600');
       }
 
       refreshAllViews();
@@ -716,7 +1051,13 @@
     }
 
     function refreshAllViews() {
-      updateDashboardStats();
+      const school = getActiveSchool();
+      document.getElementById('stat-students').textContent = school.students.length;
+      document.getElementById('stat-teachers').textContent = school.teachers.length;
+      document.getElementById('stat-aoi').textContent = school.aoi.length;
+      const totalFees = school.students.reduce((sum, s) => sum + Number(s.fees_balance || 0), 0);
+      document.getElementById('stat-fees').textContent = Number(totalFees).toLocaleString();
+
       populateDropdowns();
       renderAoiTable();
       renderParentPortal();
@@ -727,65 +1068,67 @@
       lucide.createIcons();
     }
 
-    function updateDashboardStats() {
-      document.getElementById('stat-students').textContent = studentsList.length;
-      document.getElementById('stat-teachers').textContent = teachersList.length;
-      document.getElementById('stat-aoi').textContent = aoiList.length;
-      const totalFees = studentsList.reduce((sum, s) => sum + Number(s.fees_balance || 0), 0);
-      document.getElementById('stat-fees').textContent = Number(totalFees).toLocaleString();
-    }
-
     function populateDropdowns() {
-      const options = studentsList.map(s =>
-        `<option value="${s.id}">${s.admission_no} — ${s.full_name} (${s.grade_class})</option>`
-      ).join('');
+      const school = getActiveSchool();
+      const options = school.students.length
+        ? school.students.map(s => `<option value="${s.id}">${s.admission_no} — ${s.full_name} (${s.grade_class})</option>`).join('')
+        : '<option value="">No learners enrolled in this school yet</option>';
 
       document.getElementById('aoi-student').innerHTML = options;
       document.getElementById('pay-student').innerHTML = options;
 
       const parentSelect = document.getElementById('parent-child-select');
-      const currentChild = parentSelect.value;
-      parentSelect.innerHTML = studentsList.map(s =>
-        `<option value="${s.id}">${s.full_name} (${s.grade_class})</option>`
-      ).join('');
-      if (currentChild && studentsList.some(s => s.id === currentChild)) {
-        parentSelect.value = currentChild;
+      const prevChild = parentSelect.value;
+      parentSelect.innerHTML = school.students.length
+        ? school.students.map(s => `<option value="${s.id}">${s.full_name} (${s.grade_class})</option>`).join('')
+        : '<option value="">No learners enrolled</option>';
+      if (prevChild && school.students.some(s => s.id === prevChild)) {
+        parentSelect.value = prevChild;
       }
     }
 
     // AOI Marks (Teacher)
     function renderAoiTable() {
+      const school = getActiveSchool();
       const tbody = document.getElementById('aoi-table-body');
-      tbody.innerHTML = aoiList.map(m => {
-        const stu = studentsList.find(s => s.id === m.student_id);
-        return `
-          <tr class="hover:bg-slate-50">
-            <td class="p-4 font-semibold text-slate-900">${stu ? stu.full_name : 'Unknown'} <span class="text-xs font-normal text-slate-400">(${stu ? stu.admission_no : ''})</span></td>
-            <td class="p-4">${stu ? stu.grade_class : '-'}</td>
-            <td class="p-4"><span class="font-semibold text-indigo-700">${m.subject}</span> — ${m.activity_title}</td>
-            <td class="p-4">${m.term}</td>
-            <td class="p-4"><span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 font-bold">${m.score} / ${m.max_score}</span></td>
-            <td class="p-4 text-slate-600">${m.teacher_comment || '-'}</td>
-            <td class="p-4 text-right">
-              <button onclick="deleteAoi('${m.id}')" class="text-red-500 hover:text-red-700 text-xs font-semibold">Delete</button>
-            </td>
-          </tr>
-        `;
-      }).join('');
+      tbody.innerHTML = school.aoi.length
+        ? school.aoi.map(m => {
+            const stu = school.students.find(s => s.id === m.student_id);
+            return `
+              <tr class="hover:bg-[#fafaf9]">
+                <td class="p-3.5 font-medium text-[#171717]">${stu ? stu.full_name : 'Unknown'} <span class="font-mono-num text-[11px] text-neutral-400">(${stu ? stu.admission_no : ''})</span></td>
+                <td class="p-3.5 text-neutral-600">${stu ? stu.grade_class : '-'}</td>
+                <td class="p-3.5"><span class="font-semibold text-[#171717]">${m.subject}</span> — ${m.activity_title}</td>
+                <td class="p-3.5 text-neutral-600">${m.term}</td>
+                <td class="p-3.5 font-mono-num font-semibold text-[#171717]">${m.score} / ${m.max_score}</td>
+                <td class="p-3.5 text-neutral-600">${m.teacher_comment || '-'}</td>
+                <td class="p-3.5 text-right">
+                  <button onclick="deleteAoi('${m.id}')" class="text-neutral-500 hover:text-[#171717] underline text-xs">Remove</button>
+                </td>
+              </tr>
+            `;
+          }).join('')
+        : '<tr><td colspan="7" class="p-6 text-center text-neutral-400">No AOI assessments recorded for this school yet.</td></tr>';
     }
 
     document.getElementById('add-aoi-form').addEventListener('submit', (e) => {
       e.preventDefault();
+      const school = getActiveSchool();
+      const studentId = document.getElementById('aoi-student').value;
+      if (!studentId) {
+        showToast('Enroll a learner first in Learners Directory.');
+        return;
+      }
       const score = Number(document.getElementById('aoi-score').value);
       const maxScore = Number(document.getElementById('aoi-max').value);
       if (score > maxScore) {
-        showToast('Score cannot exceed maximum score.');
+        showToast('Score cannot exceed maximum mark.');
         return;
       }
 
-      aoiList.unshift({
+      school.aoi.unshift({
         id: 'aoi-' + Date.now(),
-        student_id: document.getElementById('aoi-student').value,
+        student_id: studentId,
         subject: document.getElementById('aoi-subject').value,
         activity_title: document.getElementById('aoi-activity').value,
         term: document.getElementById('aoi-term').value,
@@ -798,102 +1141,123 @@
       e.target.reset();
       document.getElementById('aoi-max').value = '3';
       refreshAllViews();
-      showToast('AOI Mark saved & pushed to Parent Report!');
+      showToast('AOI mark recorded to school ledger.');
     });
 
     function deleteAoi(id) {
-      openConfirmModal('Remove this Activity of Integration mark?', () => {
-        aoiList = aoiList.filter(item => item.id !== id);
+      openConfirmModal('Remove this AOI mark entry?', () => {
+        const school = getActiveSchool();
+        school.aoi = school.aoi.filter(item => item.id !== id);
         refreshAllViews();
-        showToast('AOI mark removed.');
+        showToast('AOI entry removed.');
       });
     }
 
     // Parent Portal
     function renderParentPortal() {
-      const childId = document.getElementById('parent-child-select').value || studentsList[0]?.id;
-      const child = studentsList.find(s => s.id === childId);
-      if (!child) return;
+      const school = getActiveSchool();
+      const childId = document.getElementById('parent-child-select').value || school.students[0]?.id;
+      const child = school.students.find(s => s.id === childId);
+
+      if (!child) {
+        document.getElementById('parent-child-name').textContent = 'No learner selected';
+        document.getElementById('parent-child-class').textContent = '-';
+        document.getElementById('parent-aoi-avg').textContent = '0.0%';
+        document.getElementById('parent-aoi-count').textContent = '0 activities';
+        document.getElementById('parent-fees-balance').textContent = 'UGX 0';
+        document.getElementById('parent-aoi-body').innerHTML = '<tr><td colspan="6" class="p-6 text-center text-neutral-400">No learners enrolled in this workspace yet.</td></tr>';
+        document.getElementById('parent-payments-body').innerHTML = '<tr><td colspan="4" class="p-6 text-center text-neutral-400">No payment receipts yet.</td></tr>';
+        return;
+      }
 
       document.getElementById('parent-child-name').textContent = child.full_name;
-      document.getElementById('parent-child-class').textContent = `${child.grade_class} · Adm No: ${child.admission_no}`;
+      document.getElementById('parent-child-class').textContent = `${child.grade_class} · ${child.admission_no}`;
       document.getElementById('parent-fees-balance').textContent = formatUGX(child.fees_balance);
-      document.getElementById('parent-fees-balance').className = `text-lg font-bold mt-1 ${Number(child.fees_balance) > 0 ? 'text-amber-600' : 'text-emerald-600'}`;
 
-      const childMarks = aoiList.filter(m => m.student_id === child.id);
+      const childMarks = school.aoi.filter(m => m.student_id === child.id);
       const avgPct = childMarks.length
         ? (childMarks.reduce((acc, m) => acc + (Number(m.score) / Number(m.max_score || 1)) * 100, 0) / childMarks.length).toFixed(1)
         : '0.0';
       document.getElementById('parent-aoi-avg').textContent = `${avgPct}%`;
-      document.getElementById('parent-aoi-count').textContent = `${childMarks.length} integration ${childMarks.length === 1 ? 'activity' : 'activities'} recorded`;
+      document.getElementById('parent-aoi-count').textContent = `${childMarks.length} integration ${childMarks.length === 1 ? 'activity' : 'activities'}`;
 
       document.getElementById('parent-aoi-body').innerHTML = childMarks.length
         ? childMarks.map(m => `
-          <tr class="hover:bg-slate-50">
-            <td class="p-4 text-slate-500">${m.created_at}</td>
-            <td class="p-4">${m.term}</td>
-            <td class="p-4 font-semibold text-indigo-700">${m.subject}</td>
-            <td class="p-4">${m.activity_title}</td>
-            <td class="p-4 font-bold text-slate-900">${m.score} / ${m.max_score}</td>
-            <td class="p-4 text-slate-600">${m.teacher_comment || '-'}</td>
+          <tr class="hover:bg-[#fafaf9]">
+            <td class="p-3.5 font-mono-num text-neutral-500">${m.created_at}</td>
+            <td class="p-3.5 text-neutral-600">${m.term}</td>
+            <td class="p-3.5 font-semibold text-[#171717]">${m.subject}</td>
+            <td class="p-3.5 text-neutral-700">${m.activity_title}</td>
+            <td class="p-3.5 font-mono-num font-semibold text-[#171717]">${m.score} / ${m.max_score}</td>
+            <td class="p-3.5 text-neutral-600">${m.teacher_comment || '-'}</td>
           </tr>
         `).join('')
-        : '<tr><td colspan="6" class="p-6 text-center text-slate-400">No AOI marks recorded yet for this learner.</td></tr>';
+        : '<tr><td colspan="6" class="p-6 text-center text-neutral-400">No AOI marks recorded yet for this learner.</td></tr>';
 
-      const childPayments = paymentsList.filter(p => p.student_id === child.id);
+      const childPayments = school.payments.filter(p => p.student_id === child.id);
       document.getElementById('parent-payments-body').innerHTML = childPayments.length
         ? childPayments.map(p => `
-          <tr class="hover:bg-slate-50">
-            <td class="p-4 font-semibold text-emerald-700">${p.receipt_no}</td>
-            <td class="p-4 text-slate-500">${p.created_at}</td>
-            <td class="p-4">${p.payment_method}</td>
-            <td class="p-4 font-bold text-slate-900">${formatUGX(p.amount_paid)}</td>
+          <tr class="hover:bg-[#fafaf9]">
+            <td class="p-3.5 font-mono-num font-medium text-[#171717]">${p.receipt_no}</td>
+            <td class="p-3.5 font-mono-num text-neutral-500">${p.created_at}</td>
+            <td class="p-3.5 text-neutral-600">${p.payment_method}</td>
+            <td class="p-3.5 font-mono-num font-semibold text-[#171717] text-right">${formatUGX(p.amount_paid)}</td>
           </tr>
         `).join('')
-        : '<tr><td colspan="4" class="p-6 text-center text-slate-400">No fee payments recorded yet.</td></tr>';
+        : '<tr><td colspan="4" class="p-6 text-center text-neutral-400">No fee receipts posted yet.</td></tr>';
     }
 
     // Accountant Portal
     function renderAccountantView() {
-      document.getElementById('accountant-balances-body').innerHTML = studentsList.map(s => `
-        <tr class="hover:bg-slate-50">
-          <td class="p-4 font-semibold text-indigo-600">${s.admission_no}</td>
-          <td class="p-4 font-medium text-slate-900">${s.full_name}</td>
-          <td class="p-4">${s.grade_class}</td>
-          <td class="p-4 text-slate-500">${s.guardian_name || '-'} (${s.guardian_phone || '-'})</td>
-          <td class="p-4 font-bold ${Number(s.fees_balance) > 0 ? 'text-amber-600' : 'text-emerald-600'}">
-            ${Number(s.fees_balance) > 0 ? formatUGX(s.fees_balance) : 'CLEARED (UGX 0)'}
-          </td>
-        </tr>
-      `).join('');
-
-      document.getElementById('accountant-payments-body').innerHTML = paymentsList.map(p => {
-        const stu = studentsList.find(s => s.id === p.student_id);
-        return `
-          <tr class="hover:bg-slate-50">
-            <td class="p-4 font-semibold text-emerald-700">${p.receipt_no}</td>
-            <td class="p-4 font-medium">${stu ? stu.full_name : 'Unknown'}</td>
-            <td class="p-4">${p.payment_method}</td>
-            <td class="p-4 font-bold text-slate-900">${formatUGX(p.amount_paid)}</td>
-            <td class="p-4 text-slate-500">${p.created_at}</td>
+      const school = getActiveSchool();
+      document.getElementById('accountant-balances-body').innerHTML = school.students.length
+        ? school.students.map(s => `
+          <tr class="hover:bg-[#fafaf9]">
+            <td class="p-3.5 font-mono-num font-medium text-[#171717]">${s.admission_no}</td>
+            <td class="p-3.5 font-medium text-[#171717]">${s.full_name}</td>
+            <td class="p-3.5 text-neutral-600">${s.grade_class}</td>
+            <td class="p-3.5 text-neutral-500">${s.guardian_name || '-'}</td>
+            <td class="p-3.5 font-mono-num font-semibold text-right text-[#171717]">
+              ${Number(s.fees_balance) > 0 ? formatUGX(s.fees_balance) : 'UGX 0 (CLEARED)'}
+            </td>
           </tr>
-        `;
-      }).join('');
+        `).join('')
+        : '<tr><td colspan="5" class="p-6 text-center text-neutral-400">No learners enrolled in this school yet.</td></tr>';
+
+      document.getElementById('accountant-payments-body').innerHTML = school.payments.length
+        ? school.payments.map(p => {
+            const stu = school.students.find(s => s.id === p.student_id);
+            return `
+              <tr class="hover:bg-[#fafaf9]">
+                <td class="p-3.5 font-mono-num font-medium text-[#171717]">${p.receipt_no}</td>
+                <td class="p-3.5 text-[#171717]">${stu ? stu.full_name : 'Unknown'}</td>
+                <td class="p-3.5 text-neutral-600">${p.payment_method}</td>
+                <td class="p-3.5 font-mono-num text-neutral-500">${p.created_at}</td>
+                <td class="p-3.5 font-mono-num font-semibold text-right text-[#171717]">${formatUGX(p.amount_paid)}</td>
+              </tr>
+            `;
+          }).join('')
+        : '<tr><td colspan="5" class="p-6 text-center text-neutral-400">No fee receipts posted yet.</td></tr>';
     }
 
     document.getElementById('record-payment-form').addEventListener('submit', (e) => {
       e.preventDefault();
+      const school = getActiveSchool();
       const studentId = document.getElementById('pay-student').value;
+      if (!studentId) {
+        showToast('Enroll a learner first before posting payments.');
+        return;
+      }
       const amount = Number(document.getElementById('pay-amount').value);
       const method = document.getElementById('pay-method').value;
       const receipt = document.getElementById('pay-receipt').value;
 
-      const student = studentsList.find(s => s.id === studentId);
+      const student = school.students.find(s => s.id === studentId);
       if (student) {
         student.fees_balance = Math.max(0, Number(student.fees_balance || 0) - amount);
       }
 
-      paymentsList.unshift({
+      school.payments.unshift({
         id: 'pay-' + Date.now(),
         student_id: studentId,
         receipt_no: receipt,
@@ -904,33 +1268,37 @@
 
       e.target.reset();
       refreshAllViews();
-      showToast(`Recorded ${formatUGX(amount)} payment & updated balance!`);
+      showToast(`Posted ${formatUGX(amount)} receipt (${receipt}).`);
     });
 
-    // Students Directory
+    // Students Directory (Admin)
     function renderStudents() {
+      const school = getActiveSchool();
       const q = (document.getElementById('student-search')?.value || '').toLowerCase();
-      const filtered = studentsList.filter(s =>
+      const filtered = school.students.filter(s =>
         s.full_name.toLowerCase().includes(q) || s.admission_no.toLowerCase().includes(q)
       );
 
-      document.getElementById('students-table-body').innerHTML = filtered.map(s => `
-        <tr class="hover:bg-slate-50">
-          <td class="p-4 font-semibold text-indigo-600">${s.admission_no}</td>
-          <td class="p-4 font-medium text-slate-900">${s.full_name}</td>
-          <td class="p-4">${s.grade_class}</td>
-          <td class="p-4 text-slate-600">${s.guardian_name || '-'} (${s.guardian_phone || '-'})</td>
-          <td class="p-4 font-semibold ${Number(s.fees_balance) > 0 ? 'text-amber-600' : 'text-emerald-600'}">${formatUGX(s.fees_balance)}</td>
-          <td class="p-4 text-right">
-            <button onclick="deleteStudent('${s.id}')" class="text-red-500 hover:text-red-700 text-xs font-semibold">Delete</button>
-          </td>
-        </tr>
-      `).join('');
+      document.getElementById('students-table-body').innerHTML = filtered.length
+        ? filtered.map(s => `
+          <tr class="hover:bg-[#fafaf9]">
+            <td class="p-3.5 font-mono-num font-medium text-[#171717]">${s.admission_no}</td>
+            <td class="p-3.5 font-medium text-[#171717]">${s.full_name}</td>
+            <td class="p-3.5 text-neutral-600">${s.grade_class}</td>
+            <td class="p-3.5 text-neutral-600">${s.guardian_name || '-'} <span class="font-mono-num text-neutral-400">${s.guardian_phone || ''}</span></td>
+            <td class="p-3.5 font-mono-num font-semibold text-right text-[#171717]">${formatUGX(s.fees_balance)}</td>
+            <td class="p-3.5 text-right">
+              <button onclick="deleteStudent('${s.id}')" class="text-neutral-500 hover:text-[#171717] underline text-xs">Remove</button>
+            </td>
+          </tr>
+        `).join('')
+        : '<tr><td colspan="6" class="p-6 text-center text-neutral-400">No learners enrolled in this school workspace yet.</td></tr>';
     }
 
     document.getElementById('add-student-form').addEventListener('submit', (e) => {
       e.preventDefault();
-      studentsList.unshift({
+      const school = getActiveSchool();
+      school.students.unshift({
         id: 'stu-' + Date.now(),
         admission_no: document.getElementById('stu-adm').value,
         full_name: document.getElementById('stu-name').value,
@@ -941,35 +1309,40 @@
       });
       e.target.reset();
       refreshAllViews();
-      showToast('Learner registered successfully!');
+      showToast('Learner enrolled into school workspace.');
     });
 
     function deleteStudent(id) {
-      openConfirmModal('Remove this learner from the directory?', () => {
-        studentsList = studentsList.filter(s => s.id !== id);
+      openConfirmModal('Remove this learner from the school ledger?', () => {
+        const school = getActiveSchool();
+        school.students = school.students.filter(s => s.id !== id);
         refreshAllViews();
         showToast('Learner removed.');
       });
     }
 
-    // Teachers Directory
+    // Teachers Directory (Admin)
     function renderTeachers() {
-      document.getElementById('teachers-table-body').innerHTML = teachersList.map(t => `
-        <tr class="hover:bg-slate-50">
-          <td class="p-4 font-medium text-slate-900">${t.full_name}</td>
-          <td class="p-4"><span class="bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-lg text-xs font-semibold">${t.subject}</span></td>
-          <td class="p-4 text-slate-600">${t.phone || '-'}</td>
-          <td class="p-4 text-slate-600">${t.email || '-'}</td>
-          <td class="p-4 text-right">
-            <button onclick="deleteTeacher('${t.id}')" class="text-red-500 hover:text-red-700 text-xs font-semibold">Delete</button>
-          </td>
-        </tr>
-      `).join('');
+      const school = getActiveSchool();
+      document.getElementById('teachers-table-body').innerHTML = school.teachers.length
+        ? school.teachers.map(t => `
+          <tr class="hover:bg-[#fafaf9]">
+            <td class="p-3.5 font-medium text-[#171717]">${t.full_name}</td>
+            <td class="p-3.5 text-neutral-700">${t.subject}</td>
+            <td class="p-3.5 font-mono-num text-neutral-600">${t.phone || '-'}</td>
+            <td class="p-3.5 text-neutral-600">${t.email || '-'}</td>
+            <td class="p-3.5 text-right">
+              <button onclick="deleteTeacher('${t.id}')" class="text-neutral-500 hover:text-[#171717] underline text-xs">Remove</button>
+            </td>
+          </tr>
+        `).join('')
+        : '<tr><td colspan="5" class="p-6 text-center text-neutral-400">No teaching staff added to this school workspace yet.</td></tr>';
     }
 
     document.getElementById('add-teacher-form').addEventListener('submit', (e) => {
       e.preventDefault();
-      teachersList.unshift({
+      const school = getActiveSchool();
+      school.teachers.unshift({
         id: 'tch-' + Date.now(),
         full_name: document.getElementById('tch-name').value,
         subject: document.getElementById('tch-subject').value,
@@ -978,12 +1351,13 @@
       });
       e.target.reset();
       refreshAllViews();
-      showToast('Teacher added to staff list!');
+      showToast('Teacher added to school staff.');
     });
 
     function deleteTeacher(id) {
       openConfirmModal('Remove this teacher from staff records?', () => {
-        teachersList = teachersList.filter(t => t.id !== id);
+        const school = getActiveSchool();
+        school.teachers = school.teachers.filter(t => t.id !== id);
         refreshAllViews();
         showToast('Teacher removed.');
       });
@@ -991,42 +1365,51 @@
 
     // Daily Attendance
     function loadAttendance() {
+      const school = getActiveSchool();
       const date = document.getElementById('attendance-date').value;
-      const dayMap = attendanceStore[date] || {};
+      const dayMap = school.attendance[date] || {};
 
-      document.getElementById('attendance-table-body').innerHTML = studentsList.map(s => {
-        const status = dayMap[s.id] || 'Unmarked';
-        const badgeColor = status === 'Present' ? 'bg-emerald-100 text-emerald-700'
-          : status === 'Absent' ? 'bg-red-100 text-red-700'
-          : status === 'Late' ? 'bg-amber-100 text-amber-700'
-          : 'bg-slate-100 text-slate-500';
+      document.getElementById('attendance-table-body').innerHTML = school.students.length
+        ? school.students.map(s => {
+            const status = dayMap[s.id] || 'Unmarked';
+            const badgeStyle = status === 'Present'
+              ? 'bg-[#171717] text-white'
+              : status === 'Late'
+              ? 'bg-neutral-200 text-[#171717]'
+              : status === 'Absent'
+              ? 'bg-white border border-neutral-400 text-neutral-700'
+              : 'bg-[#fafaf9] border border-[#e5e5e5] text-neutral-400';
 
-        return `
-          <tr class="hover:bg-slate-50">
-            <td class="p-4 font-semibold text-indigo-600">${s.admission_no}</td>
-            <td class="p-4 font-medium">${s.full_name}</td>
-            <td class="p-4">${s.grade_class}</td>
-            <td class="p-4"><span class="px-2.5 py-1 rounded-full text-xs font-semibold ${badgeColor}">${status}</span></td>
-            <td class="p-4 text-right space-x-1">
-              <button onclick="markAttendance('${s.id}', 'Present')" class="px-2.5 py-1 bg-emerald-600 text-white rounded-lg text-xs font-medium hover:bg-emerald-700">Present</button>
-              <button onclick="markAttendance('${s.id}', 'Late')" class="px-2.5 py-1 bg-amber-500 text-white rounded-lg text-xs font-medium hover:bg-amber-600">Late</button>
-              <button onclick="markAttendance('${s.id}', 'Absent')" class="px-2.5 py-1 bg-red-600 text-white rounded-lg text-xs font-medium hover:bg-red-700">Absent</button>
-            </td>
-          </tr>
-        `;
-      }).join('');
+            return `
+              <tr class="hover:bg-[#fafaf9]">
+                <td class="p-3.5 font-mono-num font-medium text-[#171717]">${s.admission_no}</td>
+                <td class="p-3.5 font-medium text-[#171717]">${s.full_name}</td>
+                <td class="p-3.5 text-neutral-600">${s.grade_class}</td>
+                <td class="p-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium ${badgeStyle}">${status}</span></td>
+                <td class="p-3.5 text-right space-x-1">
+                  <button onclick="markAttendance('${s.id}', 'Present')" class="px-2.5 py-1 border border-[#e5e5e5] bg-white hover:bg-[#171717] hover:text-white rounded text-[11px] font-medium transition">Present</button>
+                  <button onclick="markAttendance('${s.id}', 'Late')" class="px-2.5 py-1 border border-[#e5e5e5] bg-white hover:bg-neutral-200 rounded text-[11px] font-medium transition">Late</button>
+                  <button onclick="markAttendance('${s.id}', 'Absent')" class="px-2.5 py-1 border border-[#e5e5e5] bg-white hover:bg-neutral-200 rounded text-[11px] font-medium transition">Absent</button>
+                </td>
+              </tr>
+            `;
+          }).join('')
+        : '<tr><td colspan="5" class="p-6 text-center text-neutral-400">No learners enrolled in this workspace yet.</td></tr>';
     }
 
     function markAttendance(studentId, status) {
+      const school = getActiveSchool();
       const date = document.getElementById('attendance-date').value;
-      if (!attendanceStore[date]) attendanceStore[date] = {};
-      attendanceStore[date][studentId] = status;
+      if (!school.attendance[date]) school.attendance[date] = {};
+      school.attendance[date][studentId] = status;
       loadAttendance();
-      showToast(`Marked as ${status}`);
+      showToast(`Roll call updated: ${status}`);
     }
 
-    // Initial render
-    refreshAllViews();
+    // Boot
+    populateSchoolSelectors();
+    switchSchool('sch-101');
+    switchRole('admin');
   </script>
 </body>
 </html>
