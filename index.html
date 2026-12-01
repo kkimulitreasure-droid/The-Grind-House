@@ -525,28 +525,6 @@ CREATE POLICY "School isolation on fee_payments" ON fee_payments
             <label class="block text-xs font-medium text-neutral-600 mb-1">Learner</label>
             <select id="aoi-student" onchange="renderReportCardPreview()" required class="w-full px-3 py-2 border border-[#e5e5e5] rounded-lg text-xs bg-white focus:outline-none focus:border-neutral-900"></select>
           </div>
-            <button onclick="switchRole('accountant')" class="mt-4 w-full py-2 px-3 rounded-lg border border-[#e5e5e5] bg-[#fafaf9] hover:bg-neutral-100 text-[#171717] font-medium text-xs transition text-left flex items-center justify-between">
-              <span>Open Bursar Ledger</span> <span>→</span>
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <!-- ==================== 2. TEACHER PORTAL: ACTIVITIES OF INTEGRATION ==================== -->
-      <section id="tab-aoi" class="tab-content hidden space-y-6">
-        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-4 border-b border-[#e5e5e5]">
-          <div>
-            <h2 class="text-lg font-bold text-[#171717]">Activities of Integration (AOI) Marks</h2>
-            <p class="text-xs text-neutral-500 mt-0.5">Scoped strictly to learners enrolled in <span class="font-semibold text-[#171717] active-school-inline"></span>.</p>
-          </div>
-          <span class="font-mono-num text-xs px-2.5 py-1 rounded border border-[#e5e5e5] bg-white text-neutral-600 w-fit">Scale: 0.0 – 3.0</span>
-        </div>
-
-        <form id="add-aoi-form" class="bg-white p-5 rounded-xl border border-[#e5e5e5] grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div>
-            <label class="block text-xs font-medium text-neutral-600 mb-1">Learner</label>
-            <select id="aoi-student" required class="w-full px-3 py-2 border border-[#e5e5e5] rounded-lg text-xs bg-white focus:outline-none focus:border-neutral-900"></select>
-          </div>
           <div>
             <label class="block text-xs font-medium text-neutral-600 mb-1">Subject</label>
             <input type="text" id="aoi-subject" placeholder="e.g. Biology" required class="w-full px-3 py-2 border border-[#e5e5e5] rounded-lg text-xs focus:outline-none focus:border-neutral-900" />
@@ -1373,25 +1351,6 @@ CREATE POLICY "School isolation on fee_payments" ON fee_payments
       `).join('');
     }
 
-    function populateDropdowns() {
-      const school = getActiveSchool();
-      const options = school.students.length
-        ? school.students.map(s => `<option value="${s.id}">${s.admission_no} — ${s.full_name} (${s.grade_class})</option>`).join('')
-        : '<option value="">No learners enrolled in this school yet</option>';
-
-      document.getElementById('aoi-student').innerHTML = options;
-      document.getElementById('pay-student').innerHTML = options;
-
-      const parentSelect = document.getElementById('parent-child-select');
-      const prevChild = parentSelect.value;
-      parentSelect.innerHTML = school.students.length
-        ? school.students.map(s => `<option value="${s.id}">${s.full_name} (${s.grade_class})</option>`).join('')
-        : '<option value="">No learners enrolled</option>';
-      if (prevChild && school.students.some(s => s.id === prevChild)) {
-        parentSelect.value = prevChild;
-      }
-    }
-
     // AOI Marks (Teacher)
     function renderAoiTable() {
       const school = getActiveSchool();
@@ -1619,10 +1578,6 @@ CREATE POLICY "School isolation on fee_payments" ON fee_payments
       e.target.reset();
       refreshAllViews();
       showToast('Learner enrolled with unique payment code.');
-    });
-      e.target.reset();
-      refreshAllViews();
-      showToast('Learner enrolled into school workspace.');
     });
 
     function deleteStudent(id) {
