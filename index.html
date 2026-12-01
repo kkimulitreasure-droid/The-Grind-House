@@ -3,12 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EduCore — School Management System</title>
-  <!-- Tailwind CSS -->
+  <title>EduCore — Multi-Role School Management System</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Supabase JS Client -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans antialiased">
@@ -22,16 +19,34 @@
         </div>
         <div>
           <h1 class="text-2xl font-bold text-slate-900">EduCore SMS</h1>
-          <p class="text-xs text-slate-500">Staff & Admin Portal</p>
+          <p class="text-xs text-slate-500">Admin, Teacher, Parent & Accountant Portal</p>
         </div>
       </div>
 
       <div id="auth-alert" class="hidden mb-4 p-3 rounded-lg text-sm"></div>
 
       <form id="auth-form" class="space-y-4">
+        <div id="signup-extra" class="hidden space-y-4">
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">Full Name</label>
+            <input type="text" id="auth-name" placeholder="e.g. Namukasa Sarah"
+              class="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">Account Role</label>
+            <select id="auth-role"
+              class="w-full px-4 py-2.5 rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+              <option value="teacher">Teacher (Record AOI Marks)</option>
+              <option value="parent">Parent (Child Report & Fees)</option>
+              <option value="accountant">Accountant (Fees & Balances)</option>
+              <option value="admin">Administrator</option>
+            </select>
+          </div>
+        </div>
+
         <div>
           <label class="block text-sm font-medium text-slate-700 mb-1">Email Address</label>
-          <input type="email" id="auth-email" required placeholder="admin@school.com"
+          <input type="email" id="auth-email" required placeholder="name@school.com"
             class="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
         </div>
         <div>
@@ -47,7 +62,7 @@
       </form>
 
       <div class="mt-6 text-center text-sm text-slate-600">
-        <span id="auth-toggle-text">Don't have a staff account?</span>
+        <span id="auth-toggle-text">Need an account?</span>
         <button type="button" id="auth-toggle-btn" class="text-indigo-600 font-semibold hover:underline ml-1">
           Create Account
         </button>
@@ -57,7 +72,7 @@
 
   <!-- ==================== MAIN DASHBOARD VIEW ==================== -->
   <div id="app-section" class="hidden min-h-screen flex flex-col md:flex-row">
-    
+
     <!-- Sidebar -->
     <aside class="w-full md:w-64 bg-slate-900 text-slate-200 flex flex-col justify-between">
       <div>
@@ -65,23 +80,40 @@
           <div class="bg-indigo-500 text-white p-2 rounded-lg">
             <i data-lucide="graduation-cap" class="w-6 h-6"></i>
           </div>
-          <span class="text-xl font-bold text-white tracking-tight">EduCore</span>
+          <div>
+            <span class="text-xl font-bold text-white tracking-tight block leading-none">EduCore</span>
+            <span id="role-badge" class="inline-block mt-1.5 text-[11px] uppercase tracking-wider px-2 py-0.5 rounded bg-indigo-600/30 text-indigo-300 font-semibold">
+              Role
+            </span>
+          </div>
         </div>
 
-        <nav class="p-4 space-y-1">
-          <button onclick="switchTab('dashboard')" id="nav-dashboard"
+        <nav id="nav-menu" class="p-4 space-y-1">
+          <button onclick="switchTab('dashboard')" id="nav-dashboard" data-roles="admin,teacher,parent,accountant"
             class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg bg-indigo-600 text-white font-medium">
             <i data-lucide="layout-dashboard" class="w-5 h-5"></i> Dashboard
           </button>
-          <button onclick="switchTab('students')" id="nav-students"
+          <button onclick="switchTab('aoi')" id="nav-aoi" data-roles="admin,teacher"
+            class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-slate-800 text-slate-300 font-medium">
+            <i data-lucide="file-check-2" class="w-5 h-5"></i> AOI Marks
+          </button>
+          <button onclick="switchTab('parent-portal')" id="nav-parent-portal" data-roles="admin,parent"
+            class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-slate-800 text-slate-300 font-medium">
+            <i data-lucide="book-open-check" class="w-5 h-5"></i> Child Report & Fees
+          </button>
+          <button onclick="switchTab('accountant')" id="nav-accountant" data-roles="admin,accountant"
+            class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-slate-800 text-slate-300 font-medium">
+            <i data-lucide="wallet" class="w-5 h-5"></i> Fees & Balances
+          </button>
+          <button onclick="switchTab('students')" id="nav-students" data-roles="admin"
             class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-slate-800 text-slate-300 font-medium">
             <i data-lucide="users" class="w-5 h-5"></i> Students
           </button>
-          <button onclick="switchTab('teachers')" id="nav-teachers"
+          <button onclick="switchTab('teachers')" id="nav-teachers" data-roles="admin"
             class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-slate-800 text-slate-300 font-medium">
             <i data-lucide="briefcase" class="w-5 h-5"></i> Teachers
           </button>
-          <button onclick="switchTab('attendance')" id="nav-attendance"
+          <button onclick="switchTab('attendance')" id="nav-attendance" data-roles="admin,teacher"
             class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-slate-800 text-slate-300 font-medium">
             <i data-lucide="clipboard-check" class="w-5 h-5"></i> Attendance
           </button>
@@ -89,6 +121,7 @@
       </div>
 
       <div class="p-4 border-t border-slate-800">
+        <p id="user-name-display" class="text-sm font-medium text-white truncate"></p>
         <p id="user-email-display" class="text-xs text-slate-400 truncate mb-3"></p>
         <button onclick="logout()"
           class="w-full flex items-center justify-center gap-2 bg-slate-800 hover:bg-red-600 text-white py-2 px-4 rounded-lg text-sm transition">
@@ -99,36 +132,243 @@
 
     <!-- Main Content Area -->
     <main class="flex-1 p-6 md:p-8 overflow-y-auto">
-      
-      <!-- TAB 1: OVERVIEW DASHBOARD -->
+
+      <!-- ==================== 1. OVERVIEW DASHBOARD ==================== -->
       <section id="tab-dashboard" class="tab-content space-y-6">
-        <h2 class="text-2xl font-bold text-slate-900">School Overview</h2>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-2xl font-bold text-slate-900">School Overview</h2>
+            <p id="welcome-subtitle" class="text-sm text-slate-500">Welcome back to EduCore.</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 flex items-center gap-4">
             <div class="p-3 bg-indigo-100 text-indigo-600 rounded-lg"><i data-lucide="users" class="w-6 h-6"></i></div>
             <div>
-              <p class="text-sm text-slate-500">Total Students</p>
+              <p class="text-sm text-slate-500">Total Learners</p>
               <h3 id="stat-students" class="text-2xl font-bold">0</h3>
             </div>
           </div>
           <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 flex items-center gap-4">
             <div class="p-3 bg-emerald-100 text-emerald-600 rounded-lg"><i data-lucide="briefcase" class="w-6 h-6"></i></div>
             <div>
-              <p class="text-sm text-slate-500">Total Teachers</p>
+              <p class="text-sm text-slate-500">Teaching Staff</p>
               <h3 id="stat-teachers" class="text-2xl font-bold">0</h3>
+            </div>
+          </div>
+          <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 flex items-center gap-4">
+            <div class="p-3 bg-sky-100 text-sky-600 rounded-lg"><i data-lucide="file-check-2" class="w-6 h-6"></i></div>
+            <div>
+              <p class="text-sm text-slate-500">AOI Records</p>
+              <h3 id="stat-aoi" class="text-2xl font-bold">0</h3>
             </div>
           </div>
           <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 flex items-center gap-4">
             <div class="p-3 bg-amber-100 text-amber-600 rounded-lg"><i data-lucide="wallet" class="w-6 h-6"></i></div>
             <div>
-              <p class="text-sm text-slate-500">Pending Fees</p>
-              <h3 id="stat-fees" class="text-2xl font-bold">$0.00</h3>
+              <p class="text-sm text-slate-500">Outstanding Fees</p>
+              <h3 id="stat-fees" class="text-2xl font-bold">0.00</h3>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- TAB 2: STUDENTS MANAGEMENT -->
+      <!-- ==================== 2. TEACHER PORTAL: ACTIVITIES OF INTEGRATION ==================== -->
+      <section id="tab-aoi" class="tab-content hidden space-y-6">
+        <div>
+          <h2 class="text-2xl font-bold text-slate-900">Activities of Integration (AOI) Marks</h2>
+          <p class="text-sm text-slate-500">Record learner competency scores after integration activities so parents receive real-time report updates.</p>
+        </div>
+
+        <form id="add-aoi-form" class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Learner</label>
+            <select id="aoi-student" required class="w-full px-3 py-2 border rounded-lg text-sm bg-white"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Subject</label>
+            <input type="text" id="aoi-subject" placeholder="e.g. Mathematics / Biology" required class="w-full px-3 py-2 border rounded-lg text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Activity of Integration Title</label>
+            <input type="text" id="aoi-activity" placeholder="e.g. Community Water Budget Project" required class="w-full px-3 py-2 border rounded-lg text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Term</label>
+            <select id="aoi-term" class="w-full px-3 py-2 border rounded-lg text-sm bg-white">
+              <option value="Term 1">Term 1</option>
+              <option value="Term 2">Term 2</option>
+              <option value="Term 3">Term 3</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Score</label>
+              <input type="number" step="0.5" min="0" id="aoi-score" placeholder="e.g. 2.5" required class="w-full px-3 py-2 border rounded-lg text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Out Of (Max)</label>
+              <input type="number" step="0.5" min="1" id="aoi-max" value="3" required class="w-full px-3 py-2 border rounded-lg text-sm" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Teacher Remark</label>
+            <input type="text" id="aoi-comment" placeholder="e.g. Strong practical application" class="w-full px-3 py-2 border rounded-lg text-sm" />
+          </div>
+          <button type="submit" class="md:col-span-3 bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 rounded-lg text-sm transition">
+            + Save AOI Mark & Update Learner Report
+          </button>
+        </form>
+
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
+                <th class="p-4">Learner</th>
+                <th class="p-4">Class</th>
+                <th class="p-4">Subject & Activity</th>
+                <th class="p-4">Term</th>
+                <th class="p-4">Mark</th>
+                <th class="p-4">Remark</th>
+                <th class="p-4 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="aoi-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ==================== 3. PARENT PORTAL: CHILD REPORT & FEES ==================== -->
+      <section id="tab-parent-portal" class="tab-content hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-2xl font-bold text-slate-900">Child Report & Fees Updates</h2>
+            <p class="text-sm text-slate-500">Latest Activities of Integration marks, teacher comments, and school fees balance.</p>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-500 mb-1">Select Child Record</label>
+            <select id="parent-child-select" onchange="renderParentPortal()" class="px-3 py-2 border rounded-lg text-sm bg-white font-medium"></select>
+          </div>
+        </div>
+
+        <div id="parent-summary-cards" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+            <p class="text-xs uppercase text-slate-500 font-semibold">Learner & Class</p>
+            <h3 id="parent-child-name" class="text-xl font-bold text-slate-900 mt-1">-</h3>
+            <p id="parent-child-class" class="text-sm text-slate-500">-</p>
+          </div>
+          <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+            <p class="text-xs uppercase text-slate-500 font-semibold">AOI Average Performance</p>
+            <h3 id="parent-aoi-avg" class="text-xl font-bold text-indigo-600 mt-1">0%</h3>
+            <p id="parent-aoi-count" class="text-sm text-slate-500">0 activities recorded</p>
+          </div>
+          <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+            <p class="text-xs uppercase text-slate-500 font-semibold">Current Fees Balance</p>
+            <h3 id="parent-fees-balance" class="text-xl font-bold text-amber-600 mt-1">0.00</h3>
+            <p class="text-sm text-slate-500">Updated from Accountant ledger</p>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
+          <div class="p-4 border-b border-slate-100 font-semibold text-slate-800">Activities of Integration Report</div>
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
+                <th class="p-4">Date</th>
+                <th class="p-4">Term</th>
+                <th class="p-4">Subject</th>
+                <th class="p-4">Integration Activity</th>
+                <th class="p-4">Score</th>
+                <th class="p-4">Teacher Comment</th>
+              </tr>
+            </thead>
+            <tbody id="parent-aoi-body" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
+          <div class="p-4 border-b border-slate-100 font-semibold text-slate-800">Fee Payment Receipts</div>
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
+                <th class="p-4">Receipt No</th>
+                <th class="p-4">Date</th>
+                <th class="p-4">Method</th>
+                <th class="p-4">Amount Paid</th>
+              </tr>
+            </thead>
+            <tbody id="parent-payments-body" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ==================== 4. ACCOUNTANT PORTAL: FEES & BALANCES ==================== -->
+      <section id="tab-accountant" class="tab-content hidden space-y-6">
+        <div>
+          <h2 class="text-2xl font-bold text-slate-900">School Fees Payments & Balances</h2>
+          <p class="text-sm text-slate-500">Record incoming fee payments, track balances per learner, and review receipts.</p>
+        </div>
+
+        <form id="record-payment-form" class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Learner</label>
+            <select id="pay-student" required class="w-full px-3 py-2 border rounded-lg text-sm bg-white"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Amount Paid</label>
+            <input type="number" step="0.01" min="0.01" id="pay-amount" placeholder="e.g. 250000" required class="w-full px-3 py-2 border rounded-lg text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Payment Method</label>
+            <select id="pay-method" class="w-full px-3 py-2 border rounded-lg text-sm bg-white">
+              <option value="Bank Deposit">Bank Deposit</option>
+              <option value="Mobile Money">Mobile Money</option>
+              <option value="Cash">Cash</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Receipt / Reference No</label>
+            <input type="text" id="pay-receipt" placeholder="e.g. RCP-1042" required class="w-full px-3 py-2 border rounded-lg text-sm" />
+          </div>
+          <button type="submit" class="md:col-span-4 bg-emerald-600 hover:bg-emerald-700 text-white font-medium py-2.5 rounded-lg text-sm transition">
+            + Record Fee Payment & Update Balance
+          </button>
+        </form>
+
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
+          <div class="p-4 border-b border-slate-100 font-semibold text-slate-800">Learner Fee Balances</div>
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
+                <th class="p-4">Adm No</th>
+                <th class="p-4">Learner Name</th>
+                <th class="p-4">Class</th>
+                <th class="p-4">Outstanding Balance</th>
+              </tr>
+            </thead>
+            <tbody id="accountant-balances-body" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
+          <div class="p-4 border-b border-slate-100 font-semibold text-slate-800">Recent Fee Payments</div>
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
+                <th class="p-4">Receipt No</th>
+                <th class="p-4">Learner</th>
+                <th class="p-4">Method</th>
+                <th class="p-4">Amount Paid</th>
+                <th class="p-4">Date</th>
+              </tr>
+            </thead>
+            <tbody id="accountant-payments-body" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ==================== 5. STUDENTS MANAGEMENT ==================== -->
       <section id="tab-students" class="tab-content hidden space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <h2 class="text-2xl font-bold text-slate-900">Student Directory</h2>
@@ -136,20 +376,18 @@
             class="px-4 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
         </div>
 
-        <!-- Add Student Form -->
         <form id="add-student-form" class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 grid grid-cols-1 md:grid-cols-3 gap-4">
           <input type="text" id="stu-adm" placeholder="Admission No (e.g. ADM-001)" required class="px-3 py-2 border rounded-lg text-sm" />
           <input type="text" id="stu-name" placeholder="Full Name" required class="px-3 py-2 border rounded-lg text-sm" />
-          <input type="text" id="stu-class" placeholder="Class / Grade (e.g. S.4 North)" required class="px-3 py-2 border rounded-lg text-sm" />
-          <input type="text" id="stu-guardian" placeholder="Guardian Name" class="px-3 py-2 border rounded-lg text-sm" />
+          <input type="text" id="stu-class" placeholder="Class / Grade (e.g. S.3 East)" required class="px-3 py-2 border rounded-lg text-sm" />
+          <input type="text" id="stu-guardian" placeholder="Parent / Guardian Name" class="px-3 py-2 border rounded-lg text-sm" />
           <input type="text" id="stu-phone" placeholder="Guardian Phone" class="px-3 py-2 border rounded-lg text-sm" />
-          <input type="number" step="0.01" id="stu-fees" placeholder="Fees Balance (e.g. 150)" class="px-3 py-2 border rounded-lg text-sm" />
+          <input type="number" step="0.01" id="stu-fees" placeholder="Initial Fees Balance" class="px-3 py-2 border rounded-lg text-sm" />
           <button type="submit" class="md:col-span-3 bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2 rounded-lg text-sm transition">
             + Register Student
           </button>
         </form>
 
-        <!-- Students Table -->
         <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
           <table class="w-full text-left border-collapse">
             <thead>
@@ -167,7 +405,7 @@
         </div>
       </section>
 
-      <!-- TAB 3: TEACHERS MANAGEMENT -->
+      <!-- ==================== 6. TEACHERS MANAGEMENT ==================== -->
       <section id="tab-teachers" class="tab-content hidden space-y-6">
         <h2 class="text-2xl font-bold text-slate-900">Teaching Staff</h2>
 
@@ -197,7 +435,7 @@
         </div>
       </section>
 
-      <!-- TAB 4: DAILY ATTENDANCE -->
+      <!-- ==================== 7. DAILY ATTENDANCE ==================== -->
       <section id="tab-attendance" class="tab-content hidden space-y-6">
         <div class="flex items-center justify-between">
           <h2 class="text-2xl font-bold text-slate-900">Daily Attendance</h2>
@@ -225,254 +463,5 @@
 
   <!-- ==================== JAVASCRIPT & SUPABASE LOGIC ==================== -->
   <script>
-    // 1. INITIALIZE SUPABASE (Replace with your actual credentials)
     const SUPABASE_URL = 'YOUR_SUPABASE_URL';
-    const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
-    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-
-    // State
-    let isSignUp = false;
-    let studentsList = [];
-    let teachersList = [];
-    let attendanceMap = {};
-
-    // Initialize Icons & Today's Date
-    lucide.createIcons();
-    document.getElementById('attendance-date').valueAsDate = new Date();
-
-    // 2. AUTHENTICATION FLOW
-    const authForm = document.getElementById('auth-form');
-    const authToggleBtn = document.getElementById('auth-toggle-btn');
-    const authSubmitBtn = document.getElementById('auth-submit-btn');
-    const authToggleText = document.getElementById('auth-toggle-text');
-    const authAlert = document.getElementById('auth-alert');
-
-    authToggleBtn.addEventListener('click', () => {
-      isSignUp = !isSignUp;
-      authSubmitBtn.textContent = isSignUp ? 'Create Staff Account' : 'Sign In';
-      authToggleText.textContent = isSignUp ? 'Already have an account?' : "Don't have a staff account?";
-      authToggleBtn.textContent = isSignUp ? 'Sign In' : 'Create Account';
-      authAlert.classList.add('hidden');
-    });
-
-    authForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const email = document.getElementById('auth-email').value;
-      const password = document.getElementById('auth-password').value;
-
-      authSubmitBtn.disabled = true;
-      authSubmitBtn.textContent = 'Processing...';
-
-      const { data, error } = isSignUp
-        ? await supabaseClient.auth.signUp({ email, password })
-        : await supabaseClient.auth.signInWithPassword({ email, password });
-
-      authSubmitBtn.disabled = false;
-      authSubmitBtn.textContent = isSignUp ? 'Create Staff Account' : 'Sign In';
-
-      if (error) {
-        showAlert(error.message, 'red');
-      } else if (isSignUp && !data.session) {
-        showAlert('Account created! Please check your email to confirm.', 'green');
-      }
-    });
-
-    function showAlert(msg, color) {
-      authAlert.textContent = msg;
-      authAlert.className = `mb-4 p-3 rounded-lg text-sm ${
-        color === 'red' ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-      }`;
-      authAlert.classList.remove('hidden');
-    }
-
-    async function logout() {
-      await supabaseClient.auth.signOut();
-    }
-
-    // Listen to Auth State Changes
-    supabaseClient.auth.onAuthStateChange((event, session) => {
-      if (session) {
-        document.getElementById('auth-section').classList.add('hidden');
-        document.getElementById('app-section').classList.remove('hidden');
-        document.getElementById('user-email-display').textContent = session.user.email;
-        loadAllData();
-      } else {
-        document.getElementById('auth-section').classList.remove('hidden');
-        document.getElementById('app-section').classList.add('hidden');
-      }
-    });
-
-    // 3. NAVIGATION TABS
-    function switchTab(tabName) {
-      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
-      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
-
-      document.querySelectorAll('.nav-btn').forEach(btn => {
-        btn.classList.remove('bg-indigo-600', 'text-white');
-        btn.classList.add('text-slate-300');
-      });
-      const activeBtn = document.getElementById(`nav-${tabName}`);
-      activeBtn.classList.add('bg-indigo-600', 'text-white');
-      activeBtn.classList.remove('text-slate-300');
-
-      if (tabName === 'attendance') loadAttendance();
-    }
-
-    // 4. DATABASE OPERATIONS (CRUD)
-    async function loadAllData() {
-      await Promise.all([fetchStudents(), fetchTeachers()]);
-      updateDashboardStats();
-    }
-
-    function updateDashboardStats() {
-      document.getElementById('stat-students').textContent = studentsList.length;
-      document.getElementById('stat-teachers').textContent = teachersList.length;
-      const totalFees = studentsList.reduce((sum, s) => sum + Number(s.fees_balance || 0), 0);
-      document.getElementById('stat-fees').textContent = `$${totalFees.toFixed(2)}`;
-    }
-
-    // --- STUDENTS ---
-    async function fetchStudents() {
-      const { data, error } = await supabaseClient.from('students').select('*').order('created_at', { ascending: false });
-      if (!error) {
-        studentsList = data;
-        renderStudents();
-      }
-    }
-
-    function renderStudents() {
-      const query = document.getElementById('student-search').value.toLowerCase();
-      const filtered = studentsList.filter(s =>
-        s.full_name.toLowerCase().includes(query) || s.admission_no.toLowerCase().includes(query)
-      );
-
-      const tbody = document.getElementById('students-table-body');
-      tbody.innerHTML = filtered.map(s => `
-        <tr class="hover:bg-slate-50">
-          <td class="p-4 font-medium text-indigo-600">${s.admission_no}</td>
-          <td class="p-4 font-medium">${s.full_name}</td>
-          <td class="p-4">${s.grade_class}</td>
-          <td class="p-4 text-slate-600">${s.guardian_name || '-'} (${s.guardian_phone || '-'})</td>
-          <td class="p-4 font-semibold ${s.fees_balance > 0 ? 'text-amber-600' : 'text-emerald-600'}">
-            $${Number(s.fees_balance).toFixed(2)}
-          </td>
-          <td class="p-4 text-right">
-            <button onclick="deleteStudent('${s.id}')" class="text-red-500 hover:text-red-700 text-xs font-semibold">Delete</button>
-          </td>
-        </tr>
-      `).join('');
-    }
-
-    document.getElementById('add-student-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const newStudent = {
-        admission_no: document.getElementById('stu-adm').value,
-        full_name: document.getElementById('stu-name').value,
-        grade_class: document.getElementById('stu-class').value,
-        guardian_name: document.getElementById('stu-guardian').value,
-        guardian_phone: document.getElementById('stu-phone').value,
-        fees_balance: document.getElementById('stu-fees').value || 0
-      };
-
-      const { error } = await supabaseClient.from('students').insert([newStudent]);
-      if (error) {
-        alert('Error adding student: ' + error.message);
-      } else {
-        e.target.reset();
-        loadAllData();
-      }
-    });
-
-    async function deleteStudent(id) {
-      if (!confirm('Remove this student record?')) return;
-      await supabaseClient.from('students').delete().eq('id', id);
-      loadAllData();
-    }
-
-    // --- TEACHERS ---
-    async function fetchTeachers() {
-      const { data, error } = await supabaseClient.from('teachers').select('*').order('created_at', { ascending: false });
-      if (!error) {
-        teachersList = data;
-        const tbody = document.getElementById('teachers-table-body');
-        tbody.innerHTML = teachersList.map(t => `
-          <tr class="hover:bg-slate-50">
-            <td class="p-4 font-medium">${t.full_name}</td>
-            <td class="p-4"><span class="bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-md text-xs font-medium">${t.subject}</span></td>
-            <td class="p-4 text-slate-600">${t.phone || '-'}</td>
-            <td class="p-4 text-slate-600">${t.email || '-'}</td>
-            <td class="p-4 text-right">
-              <button onclick="deleteTeacher('${t.id}')" class="text-red-500 hover:text-red-700 text-xs font-semibold">Delete</button>
-            </td>
-          </tr>
-        `).join('');
-      }
-    }
-
-    document.getElementById('add-teacher-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const newTeacher = {
-        full_name: document.getElementById('tch-name').value,
-        subject: document.getElementById('tch-subject').value,
-        phone: document.getElementById('tch-phone').value,
-        email: document.getElementById('tch-email').value || null
-      };
-
-      const { error } = await supabaseClient.from('teachers').insert([newTeacher]);
-      if (error) {
-        alert('Error adding teacher: ' + error.message);
-      } else {
-        e.target.reset();
-        loadAllData();
-      }
-    });
-
-    async function deleteTeacher(id) {
-      if (!confirm('Remove this teacher?')) return;
-      await supabaseClient.from('teachers').delete().eq('id', id);
-      loadAllData();
-    }
-
-    // --- ATTENDANCE ---
-    async function loadAttendance() {
-      const date = document.getElementById('attendance-date').value;
-      const { data } = await supabaseClient.from('attendance').select('*').eq('attendance_date', date);
-      
-      attendanceMap = {};
-      if (data) data.forEach(row => attendanceMap[row.student_id] = row.status);
-
-      const tbody = document.getElementById('attendance-table-body');
-      tbody.innerHTML = studentsList.map(s => {
-        const status = attendanceMap[s.id] || 'Unmarked';
-        const badgeColor = status === 'Present' ? 'bg-emerald-100 text-emerald-700'
-          : status === 'Absent' ? 'bg-red-100 text-red-700'
-          : status === 'Late' ? 'bg-amber-100 text-amber-700'
-          : 'bg-slate-100 text-slate-500';
-
-        return `
-          <tr class="hover:bg-slate-50">
-            <td class="p-4 font-medium">${s.admission_no}</td>
-            <td class="p-4">${s.full_name}</td>
-            <td class="p-4">${s.grade_class}</td>
-            <td class="p-4"><span class="px-2.5 py-1 rounded-full text-xs font-semibold ${badgeColor}">${status}</span></td>
-            <td class="p-4 text-right space-x-1">
-              <button onclick="markAttendance('${s.id}', 'Present')" class="px-2.5 py-1 bg-emerald-600 text-white rounded text-xs hover:bg-emerald-700">Present</button>
-              <button onclick="markAttendance('${s.id}', 'Late')" class="px-2.5 py-1 bg-amber-500 text-white rounded text-xs hover:bg-amber-600">Late</button>
-              <button onclick="markAttendance('${s.id}', 'Absent')" class="px-2.5 py-1 bg-red-600 text-white rounded text-xs hover:bg-red-700">Absent</button>
-            </td>
-          </tr>
-        `;
-      }).join('');
-    }
-
-    async function markAttendance(studentId, status) {
-      const date = document.getElementById('attendance-date').value;
-      const { error } = await supabaseClient
-        .from('attendance')
-        .upsert({ student_id: studentId, attendance_date: date, status }, { onConflict: 'student_id,attendance_date' });
-
-      if (!error) loadAttendance();
-    }
-  </script>
-</body>
-</html>
+    const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_
