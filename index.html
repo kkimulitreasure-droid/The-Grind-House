@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EduCore — Multi-Tenant School Ledger</title>
+  <title>ShuleKeeper — Multi-Tenant School Ledger</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Inter & JetBrains Mono -->
@@ -73,9 +73,52 @@
           class="ml-1 px-2.5 py-1 rounded-md text-xs font-medium border border-[#e5e5e5] bg-[#fafaf9] text-neutral-700 hover:bg-neutral-100 transition">
           School Login
         </button>
+        <button onclick="openAiDrawer()"
+          class="px-2.5 py-1 rounded-md text-xs font-medium bg-[#171717] hover:bg-neutral-800 text-white transition flex items-center gap-1">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Ask School AI
+        </button>
       </div>
     </div>
   </div>
+
+  <!-- ==================== ASK SCHOOL AI DRAWER ==================== -->
+  <div id="ai-drawer-backdrop" onclick="closeAiDrawer()" class="no-print fixed inset-0 bg-neutral-900/40 z-50 hidden"></div>
+  <aside id="ai-drawer" class="no-print fixed top-0 right-0 h-full w-full max-w-md bg-white border-l border-[#e5e5e5] z-50 hidden flex flex-col shadow-xl">
+    <div class="p-4 border-b border-[#e5e5e5] flex items-center justify-between bg-[#fafaf9]">
+      <div>
+        <div class="flex items-center gap-1.5">
+          <i data-lucide="sparkles" class="w-4 h-4 text-[#171717]"></i>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-[#171717]">Ask School AI</h3>
+        </div>
+        <p id="ai-drawer-context" class="text-[11px] text-neutral-500 mt-0.5">Grounded in active school ledger</p>
+      </div>
+      <button onclick="closeAiDrawer()" class="p-1.5 rounded-lg text-neutral-500 hover:text-[#171717] hover:bg-neutral-100">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+
+    <div class="p-3 border-b border-[#e5e5e5] flex flex-wrap gap-1.5 bg-white">
+      <button type="button" onclick="askPresetAi('fees')" class="px-2.5 py-1 rounded-md border border-[#e5e5e5] bg-[#fafaf9] hover:bg-neutral-100 text-[11px] font-medium text-neutral-700">
+        Fees & balances summary
+      </button>
+      <button type="button" onclick="askPresetAi('aoi')" class="px-2.5 py-1 rounded-md border border-[#e5e5e5] bg-[#fafaf9] hover:bg-neutral-100 text-[11px] font-medium text-neutral-700">
+        AOI performance check
+      </button>
+      <button type="button" onclick="askPresetAi('passes')" class="px-2.5 py-1 rounded-md border border-[#e5e5e5] bg-[#fafaf9] hover:bg-neutral-100 text-[11px] font-medium text-neutral-700">
+        Gate passes & roll call
+      </button>
+    </div>
+
+    <div id="ai-messages" class="flex-1 p-4 overflow-y-auto space-y-3 bg-[#fafaf9] text-xs"></div>
+
+    <form id="ai-chat-form" onsubmit="handleAiSubmit(event)" class="p-3 border-t border-[#e5e5e5] bg-white flex gap-2">
+      <input type="text" id="ai-question-input" required placeholder="Ask about learners, pay codes, AOI marks, or passes..."
+        class="flex-1 px-3 py-2 rounded-lg border border-[#e5e5e5] text-xs focus:outline-none focus:border-neutral-900" />
+      <button type="submit" class="px-3.5 py-2 rounded-lg bg-[#171717] hover:bg-neutral-800 text-white text-xs font-medium transition">
+        Ask
+      </button>
+    </form>
+  </aside>
 
   <!-- ==================== TOAST NOTIFICATION ==================== -->
   <div id="toast-box" class="no-print fixed bottom-5 right-5 z-50 hidden">
@@ -326,12 +369,12 @@ CREATE POLICY "School isolation on fee_payments" ON fee_payments
       <div>
         <div class="p-5 border-b border-[#e5e5e5]">
           <div class="flex items-center justify-between">
-            <span class="text-sm font-bold tracking-tight text-[#171717]">EDUCORE LEDGER</span>
+            <span class="text-sm font-bold tracking-tight text-[#171717]">SHULEKEEPER</span>
             <span id="sidebar-school-code" class="font-mono-num text-[11px] px-2 py-0.5 rounded border border-[#e5e5e5] bg-[#fafaf9] text-neutral-700 font-semibold">
               SCH-101
             </span>
           </div>
-          <p id="sidebar-school-name" class="text-xs font-medium text-neutral-600 mt-1.5 truncate">St. Jude Secondary School</p>
+          <p id="sidebar-school-name" class="text-xs font-medium text-neutral-600 mt-1.5 truncate">Matugga Modern Secondary School</p>
           <span id="sidebar-role-badge" class="inline-block mt-2 text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-neutral-100 text-neutral-700 font-semibold border border-[#e5e5e5]">
             Admin Workspace
           </span>
@@ -344,7 +387,7 @@ CREATE POLICY "School isolation on fee_payments" ON fee_payments
           </button>
           <button onclick="switchTab('aoi')" id="nav-aoi" data-roles="admin,teacher"
             class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-neutral-100 text-neutral-600 font-medium text-xs transition">
-            <i data-lucide="file-check-2" class="w-4 h-4"></i> AOI Marks (Teacher)
+            <i data-lucide="file-check-2" class="w-4 h-4"></i> AOI Marks & Reports
           </button>
           <button onclick="switchTab('parent-portal')" id="nav-parent-portal" data-roles="admin,parent"
             class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-neutral-100 text-neutral-600 font-medium text-xs transition">
@@ -352,7 +395,7 @@ CREATE POLICY "School isolation on fee_payments" ON fee_payments
           </button>
           <button onclick="switchTab('accountant')" id="nav-accountant" data-roles="admin,accountant"
             class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-neutral-100 text-neutral-600 font-medium text-xs transition">
-            <i data-lucide="receipt" class="w-4 h-4"></i> Fees & Balances
+            <i data-lucide="receipt" class="w-4 h-4"></i> Fees & Pay Codes
           </button>
           <button onclick="switchTab('students')" id="nav-students" data-roles="admin"
             class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-neutral-100 text-neutral-600 font-medium text-xs transition">
@@ -366,13 +409,17 @@ CREATE POLICY "School isolation on fee_payments" ON fee_payments
             class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-neutral-100 text-neutral-600 font-medium text-xs transition">
             <i data-lucide="check-square" class="w-4 h-4"></i> Daily Attendance
           </button>
+          <button onclick="switchTab('operations')" id="nav-operations" data-roles="admin,teacher,accountant"
+            class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-neutral-100 text-neutral-600 font-medium text-xs transition">
+            <i data-lucide="calendar-clock" class="w-4 h-4"></i> Timetables & Gate Passes
+          </button>
         </nav>
       </div>
 
       <div class="p-4 border-t border-[#e5e5e5] bg-[#fafaf9]">
         <div class="mb-2.5">
           <p id="active-user-name" class="text-xs font-semibold text-[#171717] truncate">Mr. Mukasa Livingstone</p>
-          <p id="active-user-email" class="text-[11px] text-neutral-500 truncate">admin@stjudesmatugga.ac.ug</p>
+          <p id="active-user-email" class="text-[11px] text-neutral-500 truncate">admin@matuggamodern.ac.ug</p>
         </div>
         <button onclick="openSchoolOnboardingModal('login')"
           class="w-full flex items-center justify-center gap-1.5 bg-white hover:bg-neutral-100 border border-[#e5e5e5] text-[#171717] py-1.5 px-3 rounded-lg text-xs font-medium transition">
@@ -389,7 +436,7 @@ CREATE POLICY "School isolation on fee_payments" ON fee_payments
         <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-[#e5e5e5]">
           <div>
             <div class="flex items-center gap-2">
-              <h1 id="header-school-name" class="text-xl font-bold text-[#171717]">St. Jude Secondary School</h1>
+              <h1 id="header-school-name" class="text-xl font-bold text-[#171717]">Matugga Modern Secondary School</h1>
               <span id="header-school-code" class="font-mono-num text-xs px-2 py-0.5 rounded bg-white border border-[#e5e5e5] text-neutral-600">SCH-101</span>
             </div>
             <p id="dashboard-subtitle" class="text-xs text-neutral-500 mt-1">Isolated Tenant Workspace · Matugga · Academic Year 2026</p>
@@ -448,9 +495,36 @@ CREATE POLICY "School isolation on fee_payments" ON fee_payments
           <div class="bg-white p-5 rounded-xl border border-[#e5e5e5] flex flex-col justify-between">
             <div>
               <p class="text-[11px] font-mono-num uppercase text-neutral-400">03 / ACCOUNTANT PORTAL</p>
-              <h3 class="font-semibold text-sm text-[#171717] mt-1">Tuition Payments & Balances</h3>
-              <p class="text-xs text-neutral-500 mt-1.5 leading-relaxed">Post incoming fee payments, issue receipt numbers, and reconcile learner balances.</p>
+              <h3 class="font-semibold text-sm text-[#171717] mt-1">Tuition Payments & Pay Codes</h3>
+              <p class="text-xs text-neutral-500 mt-1.5 leading-relaxed">Post incoming fee payments by payment code, issue receipt numbers, and reconcile balances.</p>
             </div>
+            <button onclick="switchRole('accountant')" class="mt-4 w-full py-2 px-3 rounded-lg border border-[#e5e5e5] bg-[#fafaf9] hover:bg-neutral-100 text-[#171717] font-medium text-xs transition text-left flex items-center justify-between">
+              <span>Open Bursar Ledger</span> <span>→</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 2. TEACHER PORTAL: ACTIVITIES OF INTEGRATION & REPORT CARD ==================== -->
+      <section id="tab-aoi" class="tab-content hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-4 border-b border-[#e5e5e5]">
+          <div>
+            <h2 class="text-lg font-bold text-[#171717]">Activities of Integration (AOI) Marks & Report Card Preview</h2>
+            <p class="text-xs text-neutral-500 mt-0.5">Scoped strictly to learners enrolled in <span class="font-semibold text-[#171717] active-school-inline"></span>.</p>
+          </div>
+          <div class="flex items-center gap-2 no-print">
+            <span class="font-mono-num text-xs px-2.5 py-1 rounded border border-[#e5e5e5] bg-white text-neutral-600 w-fit">Scale: 0.0 – 3.0</span>
+            <button type="button" onclick="window.print()" class="px-3 py-1.5 rounded-lg bg-[#171717] hover:bg-neutral-800 text-white text-xs font-medium flex items-center gap-1.5">
+              <i data-lucide="printer" class="w-3.5 h-3.5"></i> Print Report Card
+            </button>
+          </div>
+        </div>
+
+        <form id="add-aoi-form" class="no-print bg-white p-5 rounded-xl border border-[#e5e5e5] grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-neutral-600 mb-1">Learner</label>
+            <select id="aoi-student" onchange="renderReportCardPreview()" required class="w-full px-3 py-2 border border-[#e5e5e5] rounded-lg text-xs bg-white focus:outline-none focus:border-neutral-900"></select>
+          </div>
             <button onclick="switchRole('accountant')" class="mt-4 w-full py-2 px-3 rounded-lg border border-[#e5e5e5] bg-[#fafaf9] hover:bg-neutral-100 text-[#171717] font-medium text-xs transition text-left flex items-center justify-between">
               <span>Open Bursar Ledger</span> <span>→</span>
             </button>
@@ -523,6 +597,36 @@ CREATE POLICY "School isolation on fee_payments" ON fee_payments
             </thead>
             <tbody id="aoi-table-body" class="divide-y divide-[#e5e5e5] text-xs"></tbody>
           </table>
+        </div>
+
+        <!-- Printable / Previewable AOI Report Card Summary -->
+        <div id="teacher-report-card-box" class="bg-white rounded-xl border border-[#e5e5e5] p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#e5e5e5]">
+            <div>
+              <p class="text-[10px] font-mono-num uppercase tracking-wider text-neutral-400">COMPETENCY REPORT CARD SUMMARY</p>
+              <h3 id="rc-student-name" class="text-base font-bold text-[#171717] mt-0.5">-</h3>
+              <p id="rc-student-meta" class="text-xs text-neutral-500 font-mono-num">-</p>
+            </div>
+            <div class="text-left sm:text-right">
+              <p class="text-[10px] uppercase tracking-wider text-neutral-400 font-semibold">Cumulative AOI Average</p>
+              <p id="rc-avg-score" class="text-base font-bold font-mono-num text-[#171717] mt-0.5">0.00 / 3.00 (0.0%)</p>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-[#fafaf9] border-b border-[#e5e5e5] text-[11px] uppercase tracking-wider text-neutral-500">
+                  <th class="p-3">Term</th>
+                  <th class="p-3">Subject</th>
+                  <th class="p-3">Activity of Integration</th>
+                  <th class="p-3">Score</th>
+                  <th class="p-3">Descriptor</th>
+                  <th class="p-3">Teacher Remark</th>
+                </tr>
+              </thead>
+              <tbody id="rc-marks-body" class="divide-y divide-[#e5e5e5] text-xs"></tbody>
+            </table>
+          </div>
         </div>
       </section>
 
@@ -599,14 +703,19 @@ CREATE POLICY "School isolation on fee_payments" ON fee_payments
       <!-- ==================== 4. ACCOUNTANT PORTAL: FEES & BALANCES ==================== -->
       <section id="tab-accountant" class="tab-content hidden space-y-6">
         <div class="pb-4 border-b border-[#e5e5e5]">
-          <h2 class="text-lg font-bold text-[#171717]">Fees & Balances Ledger</h2>
-          <p class="text-xs text-neutral-500 mt-0.5">Post tuition payments and reconcile learner balances for <span class="font-semibold text-[#171717] active-school-inline"></span>.</p>
+          <h2 class="text-lg font-bold text-[#171717]">Fees, Payment Codes & Balances Ledger</h2>
+          <p class="text-xs text-neutral-500 mt-0.5">Post tuition payments by learner payment code and reconcile balances for <span class="font-semibold text-[#171717] active-school-inline"></span>.</p>
         </div>
 
         <form id="record-payment-form" class="bg-white p-5 rounded-xl border border-[#e5e5e5] grid grid-cols-1 md:grid-cols-4 gap-4">
           <div>
-            <label class="block text-xs font-medium text-neutral-600 mb-1">Learner</label>
-            <select id="pay-student" required class="w-full px-3 py-2 border border-[#e5e5e5] rounded-lg text-xs bg-white focus:outline-none focus:border-neutral-900"></select>
+            <label class="block text-xs font-medium text-neutral-600 mb-1">Learner (with Payment Code)</label>
+            <select id="pay-student" onchange="syncPaymentCodeFromStudent()" required class="w-full px-3 py-2 border border-[#e5e5e5] rounded-lg text-xs bg-white focus:outline-none focus:border-neutral-900"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-neutral-600 mb-1">Learner Payment Code</label>
+            <input type="text" id="pay-code-display" readonly placeholder="Auto-filled pay code"
+              class="w-full px-3 py-2 border border-[#e5e5e5] bg-[#fafaf9] rounded-lg text-xs font-mono-num text-neutral-700" />
           </div>
           <div>
             <label class="block text-xs font-medium text-neutral-600 mb-1">Amount Paid (UGX)</label>
@@ -620,24 +729,24 @@ CREATE POLICY "School isolation on fee_payments" ON fee_payments
               <option value="Cash at Bursar">Cash at Bursar</option>
             </select>
           </div>
-          <div>
+          <div class="md:col-span-2">
             <label class="block text-xs font-medium text-neutral-600 mb-1">Receipt No</label>
             <input type="text" id="pay-receipt" placeholder="RCP-2026-099" required class="w-full px-3 py-2 border border-[#e5e5e5] rounded-lg text-xs font-mono-num focus:outline-none focus:border-neutral-900" />
           </div>
-          <button type="submit" class="md:col-span-4 bg-[#171717] hover:bg-neutral-800 text-white font-medium py-2.5 rounded-lg text-xs transition">
+          <button type="submit" class="md:col-span-2 self-end bg-[#171717] hover:bg-neutral-800 text-white font-medium py-2.5 px-4 rounded-lg text-xs transition">
             + Post Payment & Deduct Balance
           </button>
         </form>
 
         <div class="bg-white rounded-xl border border-[#e5e5e5] overflow-x-auto">
-          <div class="p-3.5 border-b border-[#e5e5e5] bg-[#fafaf9] text-xs font-semibold text-[#171717]">Learner Fee Balances</div>
+          <div class="p-3.5 border-b border-[#e5e5e5] bg-[#fafaf9] text-xs font-semibold text-[#171717]">Learner Payment Codes & Fee Balances</div>
           <table class="w-full text-left border-collapse">
             <thead>
               <tr class="border-b border-[#e5e5e5] text-[11px] uppercase tracking-wider text-neutral-500">
                 <th class="p-3.5">Adm No</th>
+                <th class="p-3.5">Payment Code</th>
                 <th class="p-3.5">Learner</th>
                 <th class="p-3.5">Class</th>
-                <th class="p-3.5">Guardian</th>
                 <th class="p-3.5 text-right">Balance (UGX)</th>
               </tr>
             </thead>
@@ -651,6 +760,7 @@ CREATE POLICY "School isolation on fee_payments" ON fee_payments
             <thead>
               <tr class="border-b border-[#e5e5e5] text-[11px] uppercase tracking-wider text-neutral-500">
                 <th class="p-3.5">Receipt No</th>
+                <th class="p-3.5">Payment Code</th>
                 <th class="p-3.5">Learner</th>
                 <th class="p-3.5">Channel</th>
                 <th class="p-3.5">Date</th>
@@ -761,6 +871,89 @@ CREATE POLICY "School isolation on fee_payments" ON fee_payments
         </div>
       </section>
 
+      <!-- ==================== 8. TIMETABLES, GATE PASSES & STORES ==================== -->
+      <section id="tab-operations" class="tab-content hidden space-y-6">
+        <div class="pb-4 border-b border-[#e5e5e5]">
+          <h2 class="text-lg font-bold text-[#171717]">Timetables, Gate Passes & School Stores</h2>
+          <p class="text-xs text-neutral-500 mt-0.5">Daily class schedule, learner exit gate passes, and stock ledger for <span class="font-semibold text-[#171717] active-school-inline"></span>.</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- Issue Gate Pass Form -->
+          <form id="add-gate-pass-form" class="bg-white p-5 rounded-xl border border-[#e5e5e5] space-y-3.5">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-neutral-700">Issue Learner Gate Pass</h3>
+            <div>
+              <label class="block text-xs font-medium text-neutral-600 mb-1">Learner</label>
+              <select id="gp-student" required class="w-full px-3 py-2 border border-[#e5e5e5] rounded-lg text-xs bg-white"></select>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-neutral-600 mb-1">Reason for Exit</label>
+                <input type="text" id="gp-reason" placeholder="e.g. Dental Clinic Appointment" required class="w-full px-3 py-2 border border-[#e5e5e5] rounded-lg text-xs" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-neutral-600 mb-1">Expected Return</label>
+                <input type="text" id="gp-return" placeholder="e.g. 16:00 EAT" required class="w-full px-3 py-2 border border-[#e5e5e5] rounded-lg text-xs font-mono-num" />
+              </div>
+            </div>
+            <button type="submit" class="w-full bg-[#171717] hover:bg-neutral-800 text-white font-medium py-2 rounded-lg text-xs transition">
+              + Issue Gate Pass
+            </button>
+          </form>
+
+          <!-- Weekly Timetable Table -->
+          <div class="bg-white rounded-xl border border-[#e5e5e5] overflow-hidden">
+            <div class="p-3.5 border-b border-[#e5e5e5] bg-[#fafaf9] text-xs font-semibold text-[#171717]">Master Class Timetable</div>
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-[#e5e5e5] text-[11px] uppercase tracking-wider text-neutral-500">
+                  <th class="p-3">Time</th>
+                  <th class="p-3">Class</th>
+                  <th class="p-3">Subject</th>
+                  <th class="p-3">Room</th>
+                </tr>
+              </thead>
+              <tbody id="timetable-body" class="divide-y divide-[#e5e5e5] text-xs"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Gate Passes Log -->
+        <div class="bg-white rounded-xl border border-[#e5e5e5] overflow-x-auto">
+          <div class="p-3.5 border-b border-[#e5e5e5] bg-[#fafaf9] text-xs font-semibold text-[#171717]">Active & Recent Gate Passes</div>
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-[#e5e5e5] text-[11px] uppercase tracking-wider text-neutral-500">
+                <th class="p-3.5">Pass ID</th>
+                <th class="p-3.5">Learner</th>
+                <th class="p-3.5">Reason</th>
+                <th class="p-3.5">Return By</th>
+                <th class="p-3.5">Status</th>
+                <th class="p-3.5 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="gate-passes-body" class="divide-y divide-[#e5e5e5] text-xs"></tbody>
+          </table>
+        </div>
+
+        <!-- School Stores / Inventory Ledger -->
+        <div class="bg-white rounded-xl border border-[#e5e5e5] overflow-x-auto">
+          <div class="p-3.5 border-b border-[#e5e5e5] bg-[#fafaf9] text-xs font-semibold text-[#171717]">School Stores & Uniform / Stationery Stock</div>
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-[#e5e5e5] text-[11px] uppercase tracking-wider text-neutral-500">
+                <th class="p-3.5">Item Code</th>
+                <th class="p-3.5">Item Description</th>
+                <th class="p-3.5">Category</th>
+                <th class="p-3.5 text-right">Stock Qty</th>
+                <th class="p-3.5 text-right">Unit Price (UGX)</th>
+              </tr>
+            </thead>
+            <tbody id="inventory-body" class="divide-y divide-[#e5e5e5] text-xs"></tbody>
+          </table>
+        </div>
+      </section>
+
     </main>
   </div>
 
@@ -775,22 +968,22 @@ CREATE POLICY "School isolation on fee_payments" ON fee_payments
       'sch-101': {
         id: 'sch-101',
         code: 'SCH-101',
-        name: 'St. Jude Secondary School',
-        location: 'Matugga',
+        name: 'Matugga Modern Secondary School',
+        location: 'Matugga, Wakiso',
         profiles: {
-          admin: { name: 'Mr. Mukasa Livingstone', email: 'admin@stjudesmatugga.ac.ug', label: 'Admin Workspace' },
-          teacher: { name: 'Ms. Namukasa Sarah', email: 's.namukasa@stjudesmatugga.ac.ug', label: 'Teacher Workspace' },
+          admin: { name: 'Mr. Mukasa Livingstone', email: 'admin@matuggamodern.ac.ug', label: 'Admin Workspace' },
+          teacher: { name: 'Ms. Namukasa Sarah', email: 's.namukasa@matuggamodern.ac.ug', label: 'Teacher Workspace' },
           parent: { name: 'Mr. Kato Emmanuel', email: 'ekato.parent@gmail.com', label: 'Parent Workspace' },
-          accountant: { name: 'Mrs. Nalwoga Prossy', email: 'bursar@stjudesmatugga.ac.ug', label: 'Accountant Workspace' }
+          accountant: { name: 'Mrs. Nalwoga Prossy', email: 'bursar@matuggamodern.ac.ug', label: 'Accountant Workspace' }
         },
         students: [
-          { id: 'stu-101-1', admission_no: 'SJS-001', full_name: 'Kato Brian Wasswa', grade_class: 'S.3 East', guardian_name: 'Mr. Kato Emmanuel', guardian_phone: '+256 772 410 982', fees_balance: 180000 },
-          { id: 'stu-101-2', admission_no: 'SJS-002', full_name: 'Nambi Esther Grace', grade_class: 'S.3 East', guardian_name: 'Mrs. Nambi Ruth', guardian_phone: '+256 701 884 210', fees_balance: 0 },
-          { id: 'stu-101-3', admission_no: 'SJS-003', full_name: 'Ssemakula David', grade_class: 'S.4 North', guardian_name: 'Mr. Ssemakula John', guardian_phone: '+256 782 553 190', fees_balance: 420000 }
+          { id: 'stu-101-1', admission_no: 'MMS-001', pay_code: 'PAY-101-8841', full_name: 'Kato Brian Wasswa', grade_class: 'S.3 East', guardian_name: 'Mr. Kato Emmanuel', guardian_phone: '+256 772 410 982', fees_balance: 180000 },
+          { id: 'stu-101-2', admission_no: 'MMS-002', pay_code: 'PAY-101-8842', full_name: 'Nambi Esther Grace', grade_class: 'S.3 East', guardian_name: 'Mrs. Nambi Ruth', guardian_phone: '+256 701 884 210', fees_balance: 0 },
+          { id: 'stu-101-3', admission_no: 'MMS-003', pay_code: 'PAY-101-8843', full_name: 'Ssemakula David', grade_class: 'S.4 North', guardian_name: 'Mr. Ssemakula John', guardian_phone: '+256 782 553 190', fees_balance: 420000 }
         ],
         teachers: [
-          { id: 'tch-101-1', full_name: 'Ms. Namukasa Sarah', subject: 'Biology & Chemistry', phone: '+256 772 901 112', email: 's.namukasa@stjudesmatugga.ac.ug' },
-          { id: 'tch-101-2', full_name: 'Mr. Ochieng Patrick', subject: 'Mathematics', phone: '+256 704 221 890', email: 'p.ochieng@stjudesmatugga.ac.ug' }
+          { id: 'tch-101-1', full_name: 'Ms. Namukasa Sarah', subject: 'Biology & Chemistry', phone: '+256 772 901 112', email: 's.namukasa@matuggamodern.ac.ug' },
+          { id: 'tch-101-2', full_name: 'Mr. Ochieng Patrick', subject: 'Mathematics', phone: '+256 704 221 890', email: 'p.ochieng@matuggamodern.ac.ug' }
         ],
         aoi: [
           { id: 'aoi-101-1', student_id: 'stu-101-1', subject: 'Biology', activity_title: 'Community Water Sanitation Model', term: 'Term 3', score: 2.8, max_score: 3, teacher_comment: 'Strong practical assembly.', created_at: '2026-11-26' },
@@ -798,34 +991,57 @@ CREATE POLICY "School isolation on fee_payments" ON fee_payments
           { id: 'aoi-101-3', student_id: 'stu-101-2', subject: 'Chemistry', activity_title: 'Saponification & Local Soap Production', term: 'Term 3', score: 2.9, max_score: 3, teacher_comment: 'Exemplary lab report.', created_at: '2026-11-29' }
         ],
         payments: [
-          { id: 'pay-101-1', student_id: 'stu-101-1', receipt_no: 'SJS-RCP-041', amount_paid: 450000, payment_method: 'SchoolPay / Mobile Money', created_at: '2026-11-12' },
-          { id: 'pay-101-2', student_id: 'stu-101-2', receipt_no: 'SJS-RCP-042', amount_paid: 630000, payment_method: 'Bank Deposit', created_at: '2026-11-15' }
+          { id: 'pay-101-1', student_id: 'stu-101-1', pay_code: 'PAY-101-8841', receipt_no: 'MMS-RCP-041', amount_paid: 450000, payment_method: 'SchoolPay / Mobile Money', created_at: '2026-11-12' },
+          { id: 'pay-101-2', student_id: 'stu-101-2', pay_code: 'PAY-101-8842', receipt_no: 'MMS-RCP-042', amount_paid: 630000, payment_method: 'Bank Deposit', created_at: '2026-11-15' }
+        ],
+        timetable: [
+          { time: '08:00 – 09:20', grade_class: 'S.3 East', subject: 'Biology (AOI Lab)', room: 'Science Lab 1' },
+          { time: '09:30 – 10:50', grade_class: 'S.3 East', subject: 'Mathematics', room: 'Block A · Rm 4' },
+          { time: '11:20 – 12:40', grade_class: 'S.4 North', subject: 'Chemistry', room: 'Science Lab 2' }
+        ],
+        gatePasses: [
+          { id: 'gp-101-1', pass_code: 'GP-101-09', student_id: 'stu-101-3', reason: 'Medical Checkup (Bombo Rd Clinic)', return_by: '16:30 EAT', status: 'Out' }
+        ],
+        inventory: [
+          { sku: 'STK-101', name: 'Counter Book (4 Quire)', category: 'Stationery', qty: 140, price: 8500 },
+          { sku: 'STK-102', name: 'School Sweater (Size M/L)', category: 'Uniform', qty: 64, price: 42000 }
         ],
         attendance: {}
       },
       'sch-202': {
         id: 'sch-202',
         code: 'SCH-202',
-        name: 'Hillside High Academy',
-        location: 'Entebbe',
+        name: 'Kampala High Academy',
+        location: 'Kampala Central',
         profiles: {
-          admin: { name: 'Dr. Kyagulanyi Peter', email: 'principal@hillsideacademy.ac.ug', label: 'Admin Workspace' },
-          teacher: { name: 'Mr. Tumusiime Dan', email: 'd.tumusiime@hillsideacademy.ac.ug', label: 'Teacher Workspace' },
+          admin: { name: 'Dr. Kyagulanyi Peter', email: 'principal@kampalahigh.ac.ug', label: 'Admin Workspace' },
+          teacher: { name: 'Mr. Tumusiime Dan', email: 'd.tumusiime@kampalahigh.ac.ug', label: 'Teacher Workspace' },
           parent: { name: 'Mrs. Akello Florence', email: 'f.akello@yahoo.com', label: 'Parent Workspace' },
-          accountant: { name: 'Mr. Byaruhanga Sam', email: 'accounts@hillsideacademy.ac.ug', label: 'Accountant Workspace' }
+          accountant: { name: 'Mr. Byaruhanga Sam', email: 'accounts@kampalahigh.ac.ug', label: 'Accountant Workspace' }
         },
         students: [
-          { id: 'stu-202-1', admission_no: 'HHA-101', full_name: 'Okello Jonathan', grade_class: 'S.2 Blue', guardian_name: 'Mrs. Akello Florence', guardian_phone: '+256 775 112 309', fees_balance: 250000 },
-          { id: 'stu-202-2', admission_no: 'HHA-102', full_name: 'Nakato Immaculate', grade_class: 'S.1 White', guardian_name: 'Mr. Lutalo Moses', guardian_phone: '+256 703 991 440', fees_balance: 50000 }
+          { id: 'stu-202-1', admission_no: 'KHA-101', pay_code: 'PAY-202-5101', full_name: 'Okello Jonathan', grade_class: 'S.2 Blue', guardian_name: 'Mrs. Akello Florence', guardian_phone: '+256 775 112 309', fees_balance: 250000 },
+          { id: 'stu-202-2', admission_no: 'KHA-102', pay_code: 'PAY-202-5102', full_name: 'Nakato Immaculate', grade_class: 'S.1 White', guardian_name: 'Mr. Lutalo Moses', guardian_phone: '+256 703 991 440', fees_balance: 50000 }
         ],
         teachers: [
-          { id: 'tch-202-1', full_name: 'Mr. Tumusiime Dan', subject: 'Physics & ICT', phone: '+256 780 331 200', email: 'd.tumusiime@hillsideacademy.ac.ug' }
+          { id: 'tch-202-1', full_name: 'Mr. Tumusiime Dan', subject: 'Physics & ICT', phone: '+256 780 331 200', email: 'd.tumusiime@kampalahigh.ac.ug' }
         ],
         aoi: [
           { id: 'aoi-202-1', student_id: 'stu-202-1', subject: 'Physics', activity_title: 'Simple Electric Circuit & Wiring Prototype', term: 'Term 3', score: 2.7, max_score: 3, teacher_comment: 'Safe and neat wiring layout.', created_at: '2026-11-27' }
         ],
         payments: [
-          { id: 'pay-202-1', student_id: 'stu-202-1', receipt_no: 'HHA-RCP-018', amount_paid: 500000, payment_method: 'Bank Deposit', created_at: '2026-11-18' }
+          { id: 'pay-202-1', student_id: 'stu-202-1', pay_code: 'PAY-202-5101', receipt_no: 'KHA-RCP-018', amount_paid: 500000, payment_method: 'Bank Deposit', created_at: '2026-11-18' }
+        ],
+        timetable: [
+          { time: '08:15 – 09:35', grade_class: 'S.2 Blue', subject: 'Physics & ICT', room: 'ICT & Physics Wing' },
+          { time: '10:00 – 11:20', grade_class: 'S.1 White', subject: 'Mathematics', room: 'Main Block · Rm 2' }
+        ],
+        gatePasses: [
+          { id: 'gp-202-1', pass_code: 'GP-202-04', student_id: 'stu-202-1', reason: 'Guardian Pick-up (Parent Verified)', return_by: '17:00 EAT', status: 'Returned' }
+        ],
+        inventory: [
+          { sku: 'STK-201', name: 'Scientific Calculator', category: 'Academics', qty: 48, price: 35000 },
+          { sku: 'STK-202', name: 'Laboratory Coat', category: 'Lab Gear', qty: 30, price: 28000 }
         ],
         attendance: {}
       }
@@ -939,6 +1155,13 @@ CREATE POLICY "School isolation on fee_payments" ON fee_payments
         teachers: [],
         aoi: [],
         payments: [],
+        timetable: [
+          { time: '08:00 – 09:20', grade_class: 'S.1', subject: 'Mathematics & AOI', room: 'Room 1' }
+        ],
+        gatePasses: [],
+        inventory: [
+          { sku: `${rawCode}-01`, name: 'Exercise Book Pack', category: 'Stationery', qty: 100, price: 10000 }
+        ],
         attendance: {}
       };
 
@@ -1059,13 +1282,95 @@ CREATE POLICY "School isolation on fee_payments" ON fee_payments
       document.getElementById('stat-fees').textContent = Number(totalFees).toLocaleString();
 
       populateDropdowns();
+      syncPaymentCodeFromStudent();
       renderAoiTable();
+      renderReportCardPreview();
       renderParentPortal();
       renderAccountantView();
       renderStudents();
       renderTeachers();
       loadAttendance();
+      renderOperationsTab();
       lucide.createIcons();
+    }
+
+    function populateDropdowns() {
+      const school = getActiveSchool();
+      const options = school.students.length
+        ? school.students.map(s => `<option value="${s.id}">${s.admission_no} · ${s.pay_code} — ${s.full_name} (${s.grade_class})</option>`).join('')
+        : '<option value="">No learners enrolled in this school yet</option>';
+
+      const prevAoiStudent = document.getElementById('aoi-student').value;
+      document.getElementById('aoi-student').innerHTML = options;
+      if (prevAoiStudent && school.students.some(s => s.id === prevAoiStudent)) {
+        document.getElementById('aoi-student').value = prevAoiStudent;
+      }
+
+      document.getElementById('pay-student').innerHTML = options;
+      document.getElementById('gp-student').innerHTML = options;
+
+      const parentSelect = document.getElementById('parent-child-select');
+      const prevChild = parentSelect.value;
+      parentSelect.innerHTML = school.students.length
+        ? school.students.map(s => `<option value="${s.id}">${s.full_name} (${s.grade_class})</option>`).join('')
+        : '<option value="">No learners enrolled</option>';
+      if (prevChild && school.students.some(s => s.id === prevChild)) {
+        parentSelect.value = prevChild;
+      }
+    }
+
+    function syncPaymentCodeFromStudent() {
+      const school = getActiveSchool();
+      const stuId = document.getElementById('pay-student').value;
+      const stu = school.students.find(s => s.id === stuId);
+      document.getElementById('pay-code-display').value = stu ? stu.pay_code : '';
+    }
+
+    function getCompetencyDescriptor(score, maxScore) {
+      const pct = maxScore > 0 ? (score / maxScore) * 100 : 0;
+      if (pct >= 80) return 'Outstanding (A)';
+      if (pct >= 65) return 'Competent (B)';
+      return 'Developing (C)';
+    }
+
+    function renderReportCardPreview() {
+      const school = getActiveSchool();
+      const stuId = document.getElementById('aoi-student').value || school.students[0]?.id;
+      const stu = school.students.find(s => s.id === stuId);
+      const tbody = document.getElementById('rc-marks-body');
+
+      if (!stu) {
+        document.getElementById('rc-student-name').textContent = 'No learner selected';
+        document.getElementById('rc-student-meta').textContent = '-';
+        document.getElementById('rc-avg-score').textContent = '0.00 / 3.00 (0.0%)';
+        tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-neutral-400">Enroll a learner to view report card.</td></tr>';
+        return;
+      }
+
+      document.getElementById('rc-student-name').textContent = stu.full_name;
+      document.getElementById('rc-student-meta').textContent = `${stu.grade_class} · Adm: ${stu.admission_no} · Pay Code: ${stu.pay_code}`;
+
+      const marks = school.aoi.filter(m => m.student_id === stu.id);
+      if (!marks.length) {
+        document.getElementById('rc-avg-score').textContent = '0.00 / 3.00 (0.0%)';
+        tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-neutral-400">No AOI marks recorded yet for this learner.</td></tr>';
+        return;
+      }
+
+      const avgScore = (marks.reduce((sum, m) => sum + Number(m.score), 0) / marks.length).toFixed(2);
+      const avgPct = (marks.reduce((sum, m) => sum + (Number(m.score) / Number(m.max_score || 3)) * 100, 0) / marks.length).toFixed(1);
+      document.getElementById('rc-avg-score').textContent = `${avgScore} / 3.00 (${avgPct}%)`;
+
+      tbody.innerHTML = marks.map(m => `
+        <tr class="hover:bg-[#fafaf9]">
+          <td class="p-3 text-neutral-600">${m.term}</td>
+          <td class="p-3 font-semibold text-[#171717]">${m.subject}</td>
+          <td class="p-3 text-neutral-700">${m.activity_title}</td>
+          <td class="p-3 font-mono-num font-semibold text-[#171717]">${m.score} / ${m.max_score}</td>
+          <td class="p-3 text-neutral-600">${getCompetencyDescriptor(Number(m.score), Number(m.max_score || 3))}</td>
+          <td class="p-3 text-neutral-600">${m.teacher_comment || '-'}</td>
+        </tr>
+      `).join('');
     }
 
     function populateDropdowns() {
@@ -1214,9 +1519,9 @@ CREATE POLICY "School isolation on fee_payments" ON fee_payments
         ? school.students.map(s => `
           <tr class="hover:bg-[#fafaf9]">
             <td class="p-3.5 font-mono-num font-medium text-[#171717]">${s.admission_no}</td>
+            <td class="p-3.5 font-mono-num text-neutral-700">${s.pay_code}</td>
             <td class="p-3.5 font-medium text-[#171717]">${s.full_name}</td>
             <td class="p-3.5 text-neutral-600">${s.grade_class}</td>
-            <td class="p-3.5 text-neutral-500">${s.guardian_name || '-'}</td>
             <td class="p-3.5 font-mono-num font-semibold text-right text-[#171717]">
               ${Number(s.fees_balance) > 0 ? formatUGX(s.fees_balance) : 'UGX 0 (CLEARED)'}
             </td>
@@ -1230,6 +1535,7 @@ CREATE POLICY "School isolation on fee_payments" ON fee_payments
             return `
               <tr class="hover:bg-[#fafaf9]">
                 <td class="p-3.5 font-mono-num font-medium text-[#171717]">${p.receipt_no}</td>
+                <td class="p-3.5 font-mono-num text-neutral-600">${p.pay_code || stu?.pay_code || '-'}</td>
                 <td class="p-3.5 text-[#171717]">${stu ? stu.full_name : 'Unknown'}</td>
                 <td class="p-3.5 text-neutral-600">${p.payment_method}</td>
                 <td class="p-3.5 font-mono-num text-neutral-500">${p.created_at}</td>
@@ -1237,7 +1543,7 @@ CREATE POLICY "School isolation on fee_payments" ON fee_payments
               </tr>
             `;
           }).join('')
-        : '<tr><td colspan="5" class="p-6 text-center text-neutral-400">No fee receipts posted yet.</td></tr>';
+        : '<tr><td colspan="6" class="p-6 text-center text-neutral-400">No fee receipts posted yet.</td></tr>';
     }
 
     document.getElementById('record-payment-form').addEventListener('submit', (e) => {
@@ -1260,6 +1566,7 @@ CREATE POLICY "School isolation on fee_payments" ON fee_payments
       school.payments.unshift({
         id: 'pay-' + Date.now(),
         student_id: studentId,
+        pay_code: student ? student.pay_code : '',
         receipt_no: receipt,
         amount_paid: amount,
         payment_method: method,
@@ -1298,15 +1605,21 @@ CREATE POLICY "School isolation on fee_payments" ON fee_payments
     document.getElementById('add-student-form').addEventListener('submit', (e) => {
       e.preventDefault();
       const school = getActiveSchool();
+      const randSuffix = Math.floor(1000 + Math.random() * 9000);
       school.students.unshift({
         id: 'stu-' + Date.now(),
         admission_no: document.getElementById('stu-adm').value,
+        pay_code: `PAY-${school.code.replace('SCH-', '')}-${randSuffix}`,
         full_name: document.getElementById('stu-name').value,
         grade_class: document.getElementById('stu-class').value,
         guardian_name: document.getElementById('stu-guardian').value,
         guardian_phone: document.getElementById('stu-phone').value,
         fees_balance: Number(document.getElementById('stu-fees').value || 0)
       });
+      e.target.reset();
+      refreshAllViews();
+      showToast('Learner enrolled with unique payment code.');
+    });
       e.target.reset();
       refreshAllViews();
       showToast('Learner enrolled into school workspace.');
@@ -1404,6 +1717,156 @@ CREATE POLICY "School isolation on fee_payments" ON fee_payments
       school.attendance[date][studentId] = status;
       loadAttendance();
       showToast(`Roll call updated: ${status}`);
+    }
+
+    // Operations Tab: Timetables, Gate Passes & Inventory
+    function renderOperationsTab() {
+      const school = getActiveSchool();
+
+      document.getElementById('timetable-body').innerHTML = (school.timetable || []).map(row => `
+        <tr class="hover:bg-[#fafaf9]">
+          <td class="p-3 font-mono-num text-neutral-600">${row.time}</td>
+          <td class="p-3 font-medium text-[#171717]">${row.grade_class}</td>
+          <td class="p-3 text-neutral-700">${row.subject}</td>
+          <td class="p-3 text-neutral-500">${row.room}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('gate-passes-body').innerHTML = (school.gatePasses || []).length
+        ? school.gatePasses.map(gp => {
+            const stu = school.students.find(s => s.id === gp.student_id);
+            return `
+              <tr class="hover:bg-[#fafaf9]">
+                <td class="p-3.5 font-mono-num font-medium text-[#171717]">${gp.pass_code}</td>
+                <td class="p-3.5 font-medium text-[#171717]">${stu ? stu.full_name : 'Learner'}</td>
+                <td class="p-3.5 text-neutral-600">${gp.reason}</td>
+                <td class="p-3.5 font-mono-num text-neutral-600">${gp.return_by}</td>
+                <td class="p-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-medium border border-[#e5e5e5] bg-[#fafaf9]">${gp.status}</span></td>
+                <td class="p-3.5 text-right">
+                  <button onclick="toggleGatePassStatus('${gp.id}')" class="text-neutral-600 hover:text-[#171717] underline text-xs">
+                    ${gp.status === 'Out' ? 'Mark Returned' : 'Mark Out'}
+                  </button>
+                </td>
+              </tr>
+            `;
+          }).join('')
+        : '<tr><td colspan="6" class="p-6 text-center text-neutral-400">No gate passes issued yet.</td></tr>';
+
+      document.getElementById('inventory-body').innerHTML = (school.inventory || []).map(item => `
+        <tr class="hover:bg-[#fafaf9]">
+          <td class="p-3.5 font-mono-num font-medium text-[#171717]">${item.sku}</td>
+          <td class="p-3.5 font-medium text-[#171717]">${item.name}</td>
+          <td class="p-3.5 text-neutral-600">${item.category}</td>
+          <td class="p-3.5 font-mono-num text-right text-[#171717]">${item.qty}</td>
+          <td class="p-3.5 font-mono-num font-semibold text-right text-[#171717]">${formatUGX(item.price)}</td>
+        </tr>
+      `).join('');
+    }
+
+    document.getElementById('add-gate-pass-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const school = getActiveSchool();
+      const stuId = document.getElementById('gp-student').value;
+      if (!stuId) {
+        showToast('Enroll a learner first.');
+        return;
+      }
+      school.gatePasses.unshift({
+        id: 'gp-' + Date.now(),
+        pass_code: `GP-${school.code.replace('SCH-', '')}-${Math.floor(10 + Math.random() * 89)}`,
+        student_id: stuId,
+        reason: document.getElementById('gp-reason').value,
+        return_by: document.getElementById('gp-return').value,
+        status: 'Out'
+      });
+      e.target.reset();
+      renderOperationsTab();
+      showToast('Gate pass issued.');
+    });
+
+    function toggleGatePassStatus(passId) {
+      const school = getActiveSchool();
+      const gp = school.gatePasses.find(item => item.id === passId);
+      if (gp) {
+        gp.status = gp.status === 'Out' ? 'Returned' : 'Out';
+        renderOperationsTab();
+        showToast(`Gate pass ${gp.pass_code} marked ${gp.status}.`);
+      }
+    }
+
+    // Ask School AI Assistant (Grounded in Active School Data)
+    function openAiDrawer() {
+      const school = getActiveSchool();
+      document.getElementById('ai-drawer-context').textContent = `${school.name} (${school.code}) · Live Ledger`;
+      document.getElementById('ai-drawer-backdrop').classList.remove('hidden');
+      document.getElementById('ai-drawer').classList.remove('hidden');
+      const msgBox = document.getElementById('ai-messages');
+      if (!msgBox.children.length) {
+        appendAiMessage('assistant', `Ask me about ${school.name}'s fee balances, learner payment codes, AOI scores, roll call, or gate passes.`);
+      }
+      lucide.createIcons();
+    }
+
+    function closeAiDrawer() {
+      document.getElementById('ai-drawer-backdrop').classList.add('hidden');
+      document.getElementById('ai-drawer').classList.add('hidden');
+    }
+
+    function appendAiMessage(sender, text) {
+      const box = document.getElementById('ai-messages');
+      const div = document.createElement('div');
+      div.className = sender === 'user'
+        ? 'ml-auto max-w-[85%] bg-[#171717] text-white p-3 rounded-xl'
+        : 'mr-auto max-w-[90%] bg-white border border-[#e5e5e5] text-[#171717] p-3 rounded-xl leading-relaxed whitespace-pre-line';
+      div.textContent = text;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function buildSchoolAiReply(promptText) {
+      const school = getActiveSchool();
+      const q = promptText.toLowerCase();
+      const totalFees = school.students.reduce((sum, s) => sum + Number(s.fees_balance || 0), 0);
+      const pendingStudents = school.students.filter(s => Number(s.fees_balance) > 0);
+      const outPasses = (school.gatePasses || []).filter(g => g.status === 'Out');
+
+      if (q.includes('fee') || q.includes('balance') || q.includes('pay')) {
+        const list = school.students.map(s => `• ${s.full_name} (${s.pay_code}): ${formatUGX(s.fees_balance)}`).join('\n');
+        return `${school.name} total receivable fees: ${formatUGX(totalFees)} across ${pendingStudents.length} learner(s).\n${list || 'No learners enrolled yet.'}`;
+      }
+      if (q.includes('aoi') || q.includes('mark') || q.includes('report')) {
+        if (!school.aoi.length) return `No AOI records have been entered yet for ${school.name}.`;
+        const avgPct = (school.aoi.reduce((acc, m) => acc + (Number(m.score) / Number(m.max_score || 3)) * 100, 0) / school.aoi.length).toFixed(1);
+        const top = school.aoi[0];
+        const stu = school.students.find(s => s.id === top.student_id);
+        return `${school.aoi.length} AOI entries recorded (mean ${avgPct}%). Latest: ${stu ? stu.full_name : 'Learner'} scored ${top.score}/${top.max_score} in ${top.subject} (${top.activity_title}).`;
+      }
+      if (q.includes('pass') || q.includes('gate') || q.includes('roll') || q.includes('attend')) {
+        return `Gate passes currently marked Out: ${outPasses.length}. Enrolled learners: ${school.students.length}; teaching staff: ${school.teachers.length}.`;
+      }
+      return `${school.name} (${school.code}) currently has ${school.students.length} learners, ${school.teachers.length} teachers, ${school.aoi.length} AOI marks, and ${formatUGX(totalFees)} in fees receivable.`;
+    }
+
+    function askPresetAi(type) {
+      const map = {
+        fees: 'What are the current school fees balances and learner payment codes?',
+        aoi: 'Summarize AOI performance and latest marks.',
+        passes: 'How many learners are on active gate passes and what is our headcount?'
+      };
+      const question = map[type] || 'Give me a school summary.';
+      openAiDrawer();
+      appendAiMessage('user', question);
+      appendAiMessage('assistant', buildSchoolAiReply(question));
+    }
+
+    function handleAiSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('ai-question-input');
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      appendAiMessage('user', text);
+      appendAiMessage('assistant', buildSchoolAiReply(text));
     }
 
     // Boot
